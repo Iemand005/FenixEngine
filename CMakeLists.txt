@@ -386,11 +386,11 @@ if(EMSCRIPTEN AND FE_INCLUDE_WEBXR)
 endif()
 
 target_include_directories(Engine PRIVATE
-	${CMAKE_CURRENT_SOURCE_DIR}/include
 	${EXTERNAL_DIR}/cgltf
 )
 
 target_include_directories(Engine PUBLIC
+	${CMAKE_CURRENT_SOURCE_DIR}/include
 	${EXTERNAL_DIR}/glm
 	${EXTERNAL_DIR}/imgui
 	${CMAKE_CURRENT_SOURCE_DIR}/src
