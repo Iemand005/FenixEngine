@@ -207,7 +207,7 @@ namespace fe {
 #else
 			{
 				auto renderer = (Renderer*)this;
-				auto* primaryWindow = renderer->GetWindow<SDLWindow>();
+				auto* primaryWindow = renderer->getWindow<SDLWindow>();
 				if (primaryWindow && primaryWindow->GetSDLGLContext())
 					SDL_GL_MakeCurrent(primaryWindow->GetWindow(), primaryWindow->GetSDLGLContext());
 				ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
