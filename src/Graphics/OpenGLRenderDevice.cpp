@@ -178,7 +178,7 @@ void OpenGLRenderDevice::DrawGizmoLines(const float* vertices, int vertexCount, 
 	else glDisable(GL_DEPTH_TEST);
 }
 
-void OpenGLRenderDevice::Init(IWindow *window) {
+void OpenGLRenderDevice::init(IWindow *window) {
 	if (window) {
 		window->MakeCurrentGLContext();
 		registeredWindows_.push_back(window);

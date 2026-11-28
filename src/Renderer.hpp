@@ -154,7 +154,7 @@ public:
 
 	void Init(GLADloadproc loadProc);
 
-	void CreateRenderDevice(bool useVulkan = false);
+	void createRenderDevice(bool useVulkan = false);
 
 	IRenderDevice* CreateDevice(bool useVulkan, IWindow *window = nullptr);
 

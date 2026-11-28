@@ -130,7 +130,7 @@ public:
 
 	void SetShaderPaths(VertexFormat format, const std::string& vertPath, const std::string& fragPath);
 
-	void Init(IWindow *window) override;
+	void init(IWindow *window) override;
 
 	void SubmitFrame() override;
 

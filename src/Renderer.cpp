@@ -79,24 +79,24 @@ void Renderer::PushShaderPathsToDevice(VertexFormat format, const std::string& v
 }
 
 Renderer::Renderer(bool useVulkan) {
-	CreateRenderDevice(useVulkan);
+	createRenderDevice(useVulkan);
 }
 
 // Deprecated!!!
 Renderer::Renderer(GLADloadproc loadProc) {
 	Init(loadProc);
-	CreateRenderDevice(false);
+	createRenderDevice(false);
 }
 
 Renderer::Renderer(int width, int height, bool skipInit, bool hidden, bool fullscreen) : Renderer() {
-	CreateRenderDevice(false);
+	createRenderDevice(false);
 #ifdef FE_HAS_WINDOW
 	NewWindow(width, height, hidden, fullscreen);// TODO make scrut struct for thes eoptions brudah
 #endif
 }
 
 Renderer::Renderer(RendererOptions options) {
-	CreateRenderDevice(options.useVulkan);
+	createRenderDevice(options.useVulkan);
 #ifdef FE_HAS_VULKAN
 	if (options.useVulkan && options.preferOpenXRDevice) {
 		if (auto* vulkanDevice = dynamic_cast<VulkanDevice*>(renderDevice.get()))
@@ -120,7 +120,7 @@ void Renderer::run() {
 #endif
 }
 
-void Renderer::CreateRenderDevice(bool useVulkan) {
+void Renderer::createRenderDevice(bool useVulkan) {
 	if (renderDevice) return; // TODO: throwerror?kaykay
 
 	this->useVulkan = useVulkan;
@@ -142,7 +142,7 @@ IRenderDevice* Renderer::CreateDevice(bool useVulkan, IWindow *window) {
 #endif
 	dev = std::make_unique<OpenGLRenderDevice>();
 
-	if (window) dev->Init(window);
+	if (window) dev->init(window);
 	IRenderDevice* ptr = dev.get();
 	renderDevices.push_back(std::move(dev));
 	return ptr;
@@ -241,10 +241,10 @@ void Renderer::NewWindow(int width, int height, bool hidden, bool fullscreen, bo
 	IRenderDevice* device = nullptr;
 	if (windowDeviceMap.empty()) {
 		if (!renderDevice) {
-			CreateRenderDevice(useVulkan);
+			createRenderDevice(useVulkan);
 		}
 		device = renderDevice.get();
-		device->Init(window.get());
+		device->init(window.get());
 	} else {
 		device = CreateDevice(useVulkan, window.get());
 		if (!useVulkan) device->RegisterWindow(window.get());

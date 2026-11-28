@@ -45,7 +45,7 @@ class OpenGLRenderDevice : public IRenderDevice {
 
 	void DrawGizmoLines(const float* vertices, int vertexCount, GizmoDrawMode mode, const glm::vec3& color, float lineWidth, const glm::mat4& view, const glm::mat4& proj) override;
 
-	void Init(IWindow *window) override;
+	void init(IWindow *window) override;
 	void RegisterWindow(IWindow* window) override;
 	void UnregisterWindow(const IWindow* window) override;
 	void SetVec3(const char* name, const glm::vec3& value) override;

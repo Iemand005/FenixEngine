@@ -81,7 +81,7 @@ void VulkanDevice::SetShaderPaths(VertexFormat format,  const std::string& vertP
 
 
 
- void VulkanDevice::Init(IWindow *window) {
+ void VulkanDevice::init(IWindow *window) {
 
 		CreateInstance(window);
 		currentWindow_ = window;
