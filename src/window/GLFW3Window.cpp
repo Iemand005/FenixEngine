@@ -271,7 +271,7 @@ void fe::GLFW3Window::SetFullscreen(bool enabled) {
 	glfwSetWindowMonitor(impl->window, monitor, 0, 0, mode->width, mode->height, mode->refreshRate);
 }
 
-void fe::GLFW3Window::GoBorderlessFullscreen() {
+void fe::GLFW3Window::goBorderlessFullscreen() {
 
 }
 

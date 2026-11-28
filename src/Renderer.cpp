@@ -161,7 +161,7 @@ void Renderer::ActivateScreenSaverMode(ScreenSaverMode mode, void *previewParent
 		case ScreenSaverMode::Preview: {
 
 
-			window->AttachToNativeParent(previewParent);
+			window->attachToNativeParent(previewParent);
 			break;
 		}
 

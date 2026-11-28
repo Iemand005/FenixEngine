@@ -120,7 +120,7 @@ public:
 
 	void UpdateJoysticks();
 
-	void AttachToNativeParent(void* parent);
+	void attachToNativeParent(void* parent);
 	void* GetEGLDisplay();
 	void* GetEGLConfig();
 	void* GetEGLContext();

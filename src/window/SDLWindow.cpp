@@ -538,7 +538,7 @@ void fe::SDLWindow::Resize(int w, int h) {
 // }
 
 
-void fe::SDLWindow::AttachToNativeParent(void* parent)
+void fe::SDLWindow::attachToNativeParent(void* parent)
 {
 	if (!parent)
 		return;
