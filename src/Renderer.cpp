@@ -169,7 +169,7 @@ void Renderer::ActivateScreenSaverMode(ScreenSaverMode mode, void *previewParent
 			bool fullscreen = false;
 			if (fullscreen)
 				window->SetFullscreen();
-			else window->GoBorderlessFullscreen();
+			else window->goBorderlessFullscreen();
 
 			window->Show();
 

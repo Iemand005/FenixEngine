@@ -107,7 +107,7 @@ public:
 			SetFullscreen(!isFullscreen);
 		}
 
-		virtual void GoBorderlessFullscreen() = 0;
+		virtual void goBorderlessFullscreen() = 0;
 		
 		virtual void SwapBuffers() const = 0;
 

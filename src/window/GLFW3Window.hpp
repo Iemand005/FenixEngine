@@ -90,7 +90,7 @@ public:
 	bool HideMouse();
 
 	void SetFullscreen(bool enabled = false) override;
-	void GoBorderlessFullscreen() override;
+	void goBorderlessFullscreen() override;
 
 	void SetTitle(const char *newTitle) override;
 

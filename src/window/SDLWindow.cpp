@@ -642,7 +642,7 @@ void fe::SDLWindow::SetFullscreen(bool enabled) {
 		isFullscreen = enabled;
 }
 
-void fe::SDLWindow::GoBorderlessFullscreen() {
+void fe::SDLWindow::goBorderlessFullscreen() {
 #ifdef _WIN32
 	int x = GetSystemMetrics(SM_XVIRTUALSCREEN);
 	int y = GetSystemMetrics(SM_YVIRTUALSCREEN);

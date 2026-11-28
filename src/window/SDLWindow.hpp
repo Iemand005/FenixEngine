@@ -70,7 +70,7 @@ public:
 
 	void SetTitle(const char *newTitle) override;
 
-	void GoBorderlessFullscreen() override;
+	void goBorderlessFullscreen() override;
 
 	void Hide();
 	void Show();
