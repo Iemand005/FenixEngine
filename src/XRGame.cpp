@@ -1,5 +1,5 @@
 #include "XRGame.hpp"
-#include "vr/OpenXR.hpp"
+#include "xr/OpenXR.hpp"
 
 #ifdef FE_HAS_VULKAN
 #include "Graphics/VulkanDevice.hpp"

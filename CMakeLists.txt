@@ -195,12 +195,12 @@ set(SOURCE_FILES
 	src/physics/PhysicsVehicle.cpp
 	src/Scene.cpp
 	src/Sensors/Accelerometer.cpp
-	src/vr/OpenXR.cpp
+	src/xr/OpenXR.cpp
 	src/XRGame.cpp
 )
 
 if(EMSCRIPTEN AND FE_INCLUDE_WEBXR)
-	list(APPEND SOURCE_FILES src/vr/WebXR.cpp)
+	list(APPEND SOURCE_FILES src/xr/WebXR.cpp)
 endif()
 
 set_source_files_properties(src/components/Drone.cpp PROPERTIES
@@ -332,7 +332,7 @@ if(FE_EXCLUDE_JOLT)
 endif()
 
 if(FE_INCLUDE_OPENVR)
-	list(APPEND ENGINE_SOURCE_FILES src/vr/OpenVR.cpp)
+	list(APPEND ENGINE_SOURCE_FILES src/xr/OpenVR.cpp)
 endif()
 
 add_library(Engine STATIC ${ENGINE_SOURCE_FILES})

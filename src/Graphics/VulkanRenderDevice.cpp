@@ -2,7 +2,7 @@
 #include "VulkanDevice.hpp"
 #include "../Log.hpp"
 #ifndef FE_EXCLUDE_OPENXR
-#include "../vr/OpenXR.hpp"
+#include "../xr/OpenXR.hpp"
 #endif
 
 using namespace fe;

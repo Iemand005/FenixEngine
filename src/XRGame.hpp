@@ -5,13 +5,13 @@
 #include <memory>
 
 #ifdef FE_INCLUDE_OPENVR
-#include "vr/OpenVR.hpp"
+#include "xr/OpenVR.hpp"
 #else
 namespace fe { class OpenVR; }
 #endif
 
 #ifdef FE_INCLUDE_WEBXR
-#include "vr/WebXR.hpp"
+#include "xr/WebXR.hpp"
 #endif
 
 namespace fe {
