@@ -100,6 +100,8 @@ void OpenGLRenderDevice::InitDebugRenderer()
 
 void OpenGLRenderDevice::DrawDebugLines(const float* vertices, int vertexCount, const glm::mat4& view, const glm::mat4& proj)
 {
+	GLint previousProgram = 0;
+	glGetIntegerv(GL_CURRENT_PROGRAM, &previousProgram);
 	InitDebugRenderer();
 
 	glUseProgram(debugShaderProgram_);
@@ -112,7 +114,7 @@ void OpenGLRenderDevice::DrawDebugLines(const float* vertices, int vertexCount, 
 	glDrawArrays(GL_LINES, 0, vertexCount);
 	glBindVertexArray(0);
 
-	glUseProgram(0);
+	glUseProgram(static_cast<GLuint>(previousProgram));
 }
 
 void OpenGLRenderDevice::DrawDebugTriangles(const float* vertices, int vertexCount, const glm::mat4& view, const glm::mat4& proj)
