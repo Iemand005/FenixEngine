@@ -359,6 +359,13 @@ void VulkanDevice::clear() {
 
  bool VulkanDevice::acquireImage(VulkanWindowResources& res,  const IWindow* window,  bool waitFenceAfterRecreate) {
 
+ 		auto fb = window->GetFramebufferSize();
+ 		if (fb.width > 0 && fb.height > 0 &&
+ 			(static_cast<uint32_t>(fb.width) != res.extent.width ||
+ 			 static_cast<uint32_t>(fb.height) != res.extent.height)) {
+ 			recreateSwapChain(window);
+ 		}
+
  		VkResult result = vkAcquireNextImageKHR(_device, res.swapchain, UINT64_MAX,
  			res.imageAvailableSemaphores[currentFrame_], VK_NULL_HANDLE, &res.currentImageIndex);
 
@@ -432,7 +439,16 @@ void VulkanDevice::clear() {
 
  void VulkanDevice::Resize(int width,  int height) {
 
-		// Per-window resize is handled via recreateSwapChain on the specific window
+		(void)width;
+		(void)height;
+		for (auto& [window, res] : windowRegistry) {
+			auto fb = window->GetFramebufferSize();
+			if (fb.width <= 0 || fb.height <= 0) continue;
+			if (static_cast<uint32_t>(fb.width) != res.extent.width ||
+				static_cast<uint32_t>(fb.height) != res.extent.height) {
+				recreateSwapChain(window);
+			}
+		}
 	
 }
 
