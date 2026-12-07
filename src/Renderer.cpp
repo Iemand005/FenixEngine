@@ -438,7 +438,7 @@ void Renderer::RenderAdditionalGLWindows() {
 
 		// d->SetActiveWindow(w);
 
-		const WindowSize fb = w->GetFramebufferSize();
+		auto fb = w->GetFramebufferSize();
 		const int vw = fb.width;
 		const int vh = fb.height;
 		if (vw > 0 && vh > 0)
