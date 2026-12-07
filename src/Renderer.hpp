@@ -102,6 +102,8 @@ public:
 	float yaw = -90.0f, pitch = 0.0f;
 
 	float clearColorR_ = 0.0f, clearColorG_ = 0.0f, clearColorB_ = 0.0f, clearColorA_ = 1.0f;
+	int lastFramebufferWidth_ = 0;
+	int lastFramebufferHeight_ = 0;
 
 	int lastX, lastY;
 

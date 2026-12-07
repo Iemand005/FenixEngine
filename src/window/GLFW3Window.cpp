@@ -236,7 +236,7 @@ double fe::GLFW3Window::GetTime() {
 	return glfwGetTime();
 }
 
-WindowSize fe::GLFW3Window::GetFramebufferSize() {
+WindowSize fe::GLFW3Window::GetFramebufferSize() const {
 	WindowSize size;
 	glfwGetFramebufferSize(impl->window, &size.width, &size.height);
 	return size;

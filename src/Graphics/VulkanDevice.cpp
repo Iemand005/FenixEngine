@@ -359,13 +359,6 @@ void VulkanDevice::clear() {
 
  bool VulkanDevice::acquireImage(VulkanWindowResources& res,  const IWindow* window,  bool waitFenceAfterRecreate) {
 
- 		auto fb = window->GetFramebufferSize();
- 		if (fb.width > 0 && fb.height > 0 &&
- 			(static_cast<uint32_t>(fb.width) != res.extent.width ||
- 			 static_cast<uint32_t>(fb.height) != res.extent.height)) {
- 			recreateSwapChain(window);
- 		}
-
  		VkResult result = vkAcquireNextImageKHR(_device, res.swapchain, UINT64_MAX,
  			res.imageAvailableSemaphores[currentFrame_], VK_NULL_HANDLE, &res.currentImageIndex);
 
@@ -441,11 +434,14 @@ void VulkanDevice::clear() {
 
 		(void)width;
 		(void)height;
+		// Resize is event-driven (called from window resize callbacks). Query the
+		// actual framebuffer size per window so shared devices resize the right one.
 		for (auto& [window, res] : windowRegistry) {
-			auto fb = window->GetFramebufferSize();
-			if (fb.width <= 0 || fb.height <= 0) continue;
-			if (static_cast<uint32_t>(fb.width) != res.extent.width ||
-				static_cast<uint32_t>(fb.height) != res.extent.height) {
+			const WindowSize fb = window->GetFramebufferSize();
+			const uint32_t w = static_cast<uint32_t>(std::max(0, fb.width));
+			const uint32_t h = static_cast<uint32_t>(std::max(0, fb.height));
+			if (w == 0 || h == 0) continue;
+			if (w != res.extent.width || h != res.extent.height) {
 				recreateSwapChain(window);
 			}
 		}

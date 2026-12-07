@@ -249,7 +249,26 @@ void Renderer::NewWindow(int width, int height, bool hidden, bool fullscreen, bo
 		device = CreateDevice(useVulkan, window.get());
 		if (!useVulkan) device->RegisterWindow(window.get());
 	}
-	windowDeviceMap[window.get()] = device;
+	IWindow* windowPtr = window.get();
+	auto applyWindowSize = [this, windowPtr, device]() {
+		const WindowSize fb = windowPtr->GetFramebufferSize();
+		if (fb.width <= 0 || fb.height <= 0) return;
+		if (!device->IsVulkan()) {
+			windowPtr->MakeCurrentGLContext();
+			device->SetActiveWindow(windowPtr);
+		}
+		device->Resize(fb.width, fb.height);
+		if (camera) camera->SetAspect(fb.width, fb.height);
+	};
+	windowPtr->resizeEvent = [applyWindowSize](int, int) {
+		applyWindowSize();
+	};
+	// Apply initial size so viewport/swapchain match the actual framebuffer.
+	if (!device->IsVulkan())
+		windowPtr->MakeCurrentGLContext();
+	applyWindowSize();
+
+	windowDeviceMap[windowPtr] = device;
 	windows.push_back(std::move(window));
 }
 
@@ -492,9 +511,16 @@ void Renderer::redraw() {
 	if (!useVulkan && !shader) return;
 
 #ifdef FE_HAS_WINDOW
-	{
+	// OpenGL needs a viewport update when the framebuffer size changes.
+	// Apply only on actual size change (event-driven resize also triggers this).
+	if (!useVulkan) {
 		const WindowSize fb = window->GetFramebufferSize();
-		if (fb.width > 0 && fb.height > 0) {
+		if (fb.width > 0 && fb.height > 0 &&
+			(fb.width != lastFramebufferWidth_ || fb.height != lastFramebufferHeight_)) {
+			lastFramebufferWidth_ = fb.width;
+			lastFramebufferHeight_ = fb.height;
+			window->MakeCurrentGLContext();
+			renderDevice->SetActiveWindow(window);
 			renderDevice->Resize(fb.width, fb.height);
 			camera->SetAspect(fb.width, fb.height);
 		}

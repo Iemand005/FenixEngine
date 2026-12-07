@@ -91,7 +91,7 @@ public:
 		
 		virtual void *CreateVulkanSurface(void *instance) = 0;
 
-		virtual WindowSize GetFramebufferSize() = 0;
+		virtual WindowSize GetFramebufferSize() const = 0;
 
 		virtual void MakeCurrentGLContext() const = 0;
 		virtual void UnbindGLContext() const = 0;

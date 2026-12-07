@@ -751,7 +751,7 @@ void *fe::SDLWindow::CreateVulkanSurface(void *instance) {
 	return (void*)surface;
 }
 
-fe::WindowSize fe::SDLWindow::GetFramebufferSize() {
+fe::WindowSize fe::SDLWindow::GetFramebufferSize() const {
 	fe::WindowSize m;
 	SDL_GetWindowSizeInPixels(impl->window, &m.width, &m.height);
 	return m;

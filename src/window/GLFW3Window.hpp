@@ -85,7 +85,7 @@ public:
 	double GetTime() override;
 
 	void GetFramebufferSize(int *width, int *height);
-	WindowSize GetFramebufferSize() override;
+	WindowSize GetFramebufferSize() const override;
 
 	bool HideMouse();
 

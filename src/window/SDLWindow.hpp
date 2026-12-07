@@ -80,7 +80,7 @@ public:
 	VulkanExtensions GetVulkanExtensions() override;
 	void *CreateVulkanSurface(void *instance) override;
 
-	WindowSize GetFramebufferSize() override;
+	WindowSize GetFramebufferSize() const override;
 
 	void MakeCurrentGLContext() const override;
 	void UnbindGLContext() const override;
