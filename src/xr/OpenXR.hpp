@@ -35,6 +35,8 @@
 #define XR_USE_PLATFORM_XLIB
 #define XR_USE_GRAPHICS_API_OPENGL
 #define XR_USE_GRAPHICS_API_VULKAN
+#include <X11/Xlib.h>
+#include <GL/glx.h>
 #endif
 
 #if defined(XR_USE_GRAPHICS_API_VULKAN)
