@@ -1290,8 +1290,10 @@ namespace fe {
 
 		// Analog squeeze (Touch/Index/Pico) is converted to the same pressed
 		// state as the boolean squeeze click (Windows MR/Vive).
-		state.leftGripPressed = impl->ReadFloat(impl->leftGripAction) > 0.5f;
-		state.rightGripPressed = impl->ReadFloat(impl->rightGripAction) > 0.5f;
+		state.leftGripValue = std::clamp(impl->ReadFloat(impl->leftGripAction), 0.0f, 1.0f);
+		state.rightGripValue = std::clamp(impl->ReadFloat(impl->rightGripAction), 0.0f, 1.0f);
+		state.leftGripPressed = state.leftGripValue > 0.5f;
+		state.rightGripPressed = state.rightGripValue > 0.5f;
 
 		const bool grips[2] = {state.leftGripPressed, state.rightGripPressed};
 		for (size_t i = 0; i < 2; i++) {
