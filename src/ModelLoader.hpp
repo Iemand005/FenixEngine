@@ -12,7 +12,7 @@
 namespace fe {
 
 	struct SkinData {
-		// Bones (Object* each, owning the transform hierarchy).
+		// Cloned bones; boneNodes are non-owning references into the returned model.
 		std::vector<std::shared_ptr<Object>> bones;
 		// Non-owning references into the returned model hierarchy.
 		std::vector<Object*> boneNodes;
@@ -34,6 +34,7 @@ namespace fe {
 		// Animation channels for the "Grip" clip (translation/rotation sampled per grip value).
 		// Each channel has: times[frames], translations/rotations/scales[frames], target Object*.
 		struct AnimationChannel {
+			// Non-owning; valid while the returned model is alive.
 			Object* target = nullptr;
 			int path = 0; // 0=translation, 1=rotation, 2=scale
 			std::vector<float> times;
