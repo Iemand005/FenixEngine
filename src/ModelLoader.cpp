@@ -14,7 +14,7 @@
 #define CGLTF_IMPLEMENTATION
 #include "../../external/cgltf/cgltf.h"
 
-#include <ModelLoader.hpp>
+#include "ModelLoader.hpp"
 
 using namespace fe;
 
@@ -181,7 +181,7 @@ std::shared_ptr<fe::Object> fe::ModelLoader::LoadModel(const std::string& fileNa
 	// Process a glTF node and its children recursively.
 	// -------------------------------------------------------------------
 	auto ProcessNode = [&](cgltf_node* node, fe::Object* parent) -> void {
-		auto obj = std::make_shared<fe::Object>();
+		auto obj = std::make_unique<fe::Object>();
 		obj->name = node->name ? node->name : "GLBNode";
 
 		if (node->has_matrix) {
