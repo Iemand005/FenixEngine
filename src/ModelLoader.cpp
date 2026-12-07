@@ -14,6 +14,8 @@
 #define CGLTF_IMPLEMENTATION
 #include "../../external/cgltf/cgltf.h"
 
+#include <ModelLoader.hpp>
+
 using namespace fe;
 
 // ---------------------------------------------------------------------
