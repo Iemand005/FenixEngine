@@ -249,6 +249,8 @@ namespace fe {
 			}
 		}
 
+		IRenderDevice* GetDevice() const { return device_; }
+
 	void init() {
 		if (device_) {
 			gpuBuffers = device_->CreateGPUBuffers();

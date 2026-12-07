@@ -23,12 +23,21 @@ inline unsigned int ReadIndex(const cgltf_accessor* acc, cgltf_size idx);
 // ---------------------------------------------------------------------
 // Recursive glTF node processor (file scope, used by ModelLoader::LoadModel)
 // ---------------------------------------------------------------------
-void ProcessNodeGLTF(cgltf_node* node, fe::Object* parent, std::unordered_map<const cgltf_node*, fe::Object*>& nodeObjects, const std::string& fileName)
+void ProcessNodeGLTF(cgltf_node* node, fe::Object* parent, fe::Object* modelRoot,
+	std::unordered_map<const cgltf_node*, fe::Object*>& nodeObjects,
+	const std::string& fileName, fe::SkinData* skinData)
 {
 	auto obj = std::make_unique<fe::Object>();
 	obj->name = node->name ? node->name : "GLBNode";
+	const bool skinnedNode = node->skin != nullptr;
 
-	if (node->has_matrix) {
+	// A skinned mesh is transformed by its joints and inverse-bind matrices.
+	if (skinnedNode) {
+		obj->state.position = glm::vec3(0.0f);
+		obj->state.orientation = glm::quat(1.0f, 0.0f, 0.0f, 0.0f);
+		obj->state.scale = glm::vec3(1.0f);
+	}
+	else if (node->has_matrix) {
 		glm::mat4 mat = glm::make_mat4(node->matrix);
 		glm::vec3 skew;
 		glm::vec4 perspective;
@@ -102,6 +111,36 @@ void ProcessNodeGLTF(cgltf_node* node, fe::Object* parent, std::unordered_map<co
 
 			auto& mesh = obj->EmplaceMesh<Vertex>(std::move(vertices), std::move(indices));
 
+			if (skinnedNode && skinData) {
+				const cgltf_accessor* jointAccessor = cgltf_find_accessor(
+					prim, cgltf_attribute_type_joints, 0);
+				const cgltf_accessor* weightAccessor = cgltf_find_accessor(
+					prim, cgltf_attribute_type_weights, 0);
+				if (jointAccessor && weightAccessor) {
+					fe::SkinData::SkinnedMesh skinnedMesh;
+					skinnedMesh.mesh = &mesh;
+					skinnedMesh.restPositions.reserve(vertex_count);
+					skinnedMesh.restNormals.reserve(vertex_count);
+					skinnedMesh.jointIndices.reserve(vertex_count);
+					skinnedMesh.weights.reserve(vertex_count);
+					for (cgltf_size i = 0; i < vertex_count; ++i) {
+						skinnedMesh.restPositions.push_back(mesh.vertices[i].position);
+						skinnedMesh.restNormals.push_back(mesh.vertices[i].normal);
+						cgltf_float jointValues[4] = {};
+						cgltf_float weightValues[4] = {};
+						cgltf_accessor_read_float(jointAccessor, i, jointValues, 4);
+						cgltf_accessor_read_float(weightAccessor, i, weightValues, 4);
+						skinnedMesh.jointIndices.emplace_back(
+							static_cast<unsigned int>(jointValues[0]),
+							static_cast<unsigned int>(jointValues[1]),
+							static_cast<unsigned int>(jointValues[2]),
+							static_cast<unsigned int>(jointValues[3]));
+						skinnedMesh.weights.push_back(glm::make_vec4(weightValues));
+					}
+					skinData->skinnedMeshes.push_back(std::move(skinnedMesh));
+				}
+			}
+
 			if (prim->material) {
 				auto& pbr = prim->material->pbr_metallic_roughness;
 				float alpha = pbr.base_color_factor[3];
@@ -152,10 +191,10 @@ void ProcessNodeGLTF(cgltf_node* node, fe::Object* parent, std::unordered_map<co
 		}
 	}
 
-	Object* rawPtr = parent->AddChild(std::move(obj));
+	Object* rawPtr = (skinnedNode ? modelRoot : parent)->AddChild(std::move(obj));
 
 	for (cgltf_size i = 0; i < node->children_count; ++i) {
-		ProcessNodeGLTF(node->children[i], rawPtr, nodeObjects, fileName);
+		ProcessNodeGLTF(node->children[i], rawPtr, modelRoot, nodeObjects, fileName, skinData);
 	}
 }
 
@@ -190,25 +229,22 @@ static void ExtractSkinData(cgltf_data* data, fe::SkinData& skin,
 {
 	if (!data || data->skins_count == 0) return;
 	const cgltf_skin* skinInfo = &data->skins[0];
+	skin.armatureName = skinInfo->name ? skinInfo->name : "";
 
 	// Collect bones.
-	skin.bones.reserve(skinInfo->joints_count);
-	skin.boneNames.reserve(skinInfo->joints_count);
+	skin.bones.resize(skinInfo->joints_count);
+	skin.boneNodes.resize(skinInfo->joints_count, nullptr);
+	skin.boneNames.resize(skinInfo->joints_count);
+	skin.inverseBindMatrices.assign(skinInfo->joints_count, glm::mat4(1.0f));
 
 	for (cgltf_size j = 0; j < skinInfo->joints_count; ++j) {
 		const cgltf_node* joint = skinInfo->joints[j];
 		auto it = nodeObjects.find(joint);
-		if (it == nodeObjects.end()) continue;
-		skin.bones.push_back(it->second->Clone());
-		skin.boneNames.push_back(joint->name ? joint->name : ("Bone" + std::to_string(j)));
-	}
-
-	// Inverse-bind matrices.
-	skin.inverseBindMatrices.resize(skin.bones.size());
-	for (cgltf_size j = 0; j < skinInfo->joints_count; ++j) {
-		const cgltf_node* joint = skinInfo->joints[j];
-		auto it = nodeObjects.find(joint);
-		if (it == nodeObjects.end()) continue;
+		if (it != nodeObjects.end()) {
+			skin.bones[j] = it->second->Clone();
+			skin.boneNodes[j] = it->second;
+		}
+		skin.boneNames[j] = joint->name ? joint->name : ("Bone" + std::to_string(j));
 		glm::mat4 inverseBind = glm::mat4(1.0f);
 		if (skinInfo->inverse_bind_matrices) {
 			cgltf_float matrix[16] = {};
@@ -236,6 +272,7 @@ static void ExtractSkinData(cgltf_data* data, fe::SkinData& skin,
 				break;
 			}
 		}
+		skin.animationName = animation->name ? animation->name : "Animation";
 		skin.channels.reserve(animation->channels_count);
 
 		for (cgltf_size a = 0; a < animation->channels_count; ++a) {
@@ -294,6 +331,7 @@ static void ExtractSkinData(cgltf_data* data, fe::SkinData& skin,
 // ---------------------------------------------------------------------
 std::shared_ptr<fe::Object> fe::ModelLoader::LoadModel(const std::string& fileName, SkinData* outSkin)
 {
+	if (outSkin) *outSkin = SkinData{};
 	auto root = std::make_shared<Object>();
 	root->name = "GLB Root";
 
@@ -303,14 +341,12 @@ std::shared_ptr<fe::Object> fe::ModelLoader::LoadModel(const std::string& fileNa
 	cgltf_result parse_result = cgltf_parse_file(&options, fileName.c_str(), &data);
 	if (parse_result != cgltf_result_success) {
 		std::cerr << "[ModelLoader] Failed to parse file: " << fileName << " (error " << parse_result << ")" << std::endl;
-		if (outSkin) ExtractSkinData(nullptr, *outSkin, {});
 		return root;
 	}
 
 	cgltf_result buffer_result = cgltf_load_buffers(&options, data, fileName.c_str());
 	if (buffer_result != cgltf_result_success) {
 		std::cerr << "[ModelLoader] Failed to load buffers for: " << fileName << std::endl;
-		if (outSkin) ExtractSkinData(nullptr, *outSkin, {});
 		cgltf_free(data);
 		return root;
 	}
@@ -320,7 +356,8 @@ std::shared_ptr<fe::Object> fe::ModelLoader::LoadModel(const std::string& fileNa
 
 	if (data->scene) {
 		for (cgltf_size i = 0; i < data->scene->nodes_count; ++i) {
-			ProcessNodeGLTF(data->scene->nodes[i], root.get(), nodeObjects, fileName);
+			ProcessNodeGLTF(data->scene->nodes[i], root.get(), root.get(),
+				nodeObjects, fileName, outSkin);
 		}
 	}
 	else {

@@ -7,16 +7,30 @@
 
 #include "Object.hpp"
 #include "Vertex.hpp"
+#include "Mesh.hpp"
 
 namespace fe {
 
 	struct SkinData {
 		// Bones (Object* each, owning the transform hierarchy).
 		std::vector<std::shared_ptr<Object>> bones;
+		// Non-owning references into the returned model hierarchy.
+		std::vector<Object*> boneNodes;
 		// Bone names (for debugging / lookup).
 		std::vector<std::string> boneNames;
+		std::string armatureName;
+		std::string animationName;
 		// Inverse-bind matrices: worldAtRest * inverseBind = rootInverse * boneWorld * inverseBind
 		std::vector<glm::mat4> inverseBindMatrices;
+		struct SkinnedMesh {
+			// Non-owning; valid while the returned model is alive.
+			Mesh<Vertex>* mesh = nullptr;
+			std::vector<glm::vec3> restPositions;
+			std::vector<glm::vec3> restNormals;
+			std::vector<glm::uvec4> jointIndices;
+			std::vector<glm::vec4> weights;
+		};
+		std::vector<SkinnedMesh> skinnedMeshes;
 		// Animation channels for the "Grip" clip (translation/rotation sampled per grip value).
 		// Each channel has: times[frames], translations/rotations/scales[frames], target Object*.
 		struct AnimationChannel {
