@@ -153,7 +153,19 @@ void OpenVR::InitHMD(IRenderDevice* renderDevice) {
 	vrCompositor = vr::VRCompositor();
 
 	sys->GetRecommendedRenderTargetSize(&renderWidth, &renderHeight);
-	std::cout << "[OpenVR] HMD ready — " << std::to_string(renderWidth) << "x" << std::to_string(renderHeight) << " per eye (" << (rd->IsVulkan() ? "Vulkan" : "OpenGL") << ")" << std::endl;
+	std::cout << "[OpenVR] HMD ready - " << std::to_string(renderWidth) << "x" << std::to_string(renderHeight) << " per eye (" << (rd->IsVulkan() ? "Vulkan" : "OpenGL") << ")" << std::endl;
+
+	if (rd->IsVulkan()) {
+		auto* vk = static_cast<VulkanDevice*>(rd);
+		uint64_t vrDevice = 0;
+		sys->GetOutputDevice(&vrDevice, vr::TextureType_Vulkan, reinterpret_cast<VkInstance_T*>(vk->GetInstance()));
+		const uint64_t appDevice = reinterpret_cast<uint64_t>(vk->GetPhysicalDevice());
+		if (vrDevice != 0 && vrDevice != appDevice) {
+			std::cerr << "[OpenVR] WARNING: SteamVR is using a different Vulkan GPU than the game. "
+			          << "Textures may fail to submit (TextureIsOnWrongDevice). "
+			          << "Make the game use the same GPU as SteamVR (Windows Graphics Settings / NVIDIA/AMD preferred GPU)." << std::endl;
+		}
+	}
 
 	uint64_t depthFormat = rd->IsVulkan() ? 0 : GL_DEPTH_COMPONENT24;
 
