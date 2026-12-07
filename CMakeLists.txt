@@ -49,6 +49,10 @@ option(FE_INCLUDE_WEBXR "Include the WebXR backend for Emscripten builds" OFF)
 
 set(SDL_X11_XTEST OFF CACHE BOOL "Disable SDL X11 XTEST dependency" FORCE)
 
+if(NOT APPLE AND NOT WIN32 AND NOT EMSCRIPTEN AND NOT ANDROID)
+    set(GLFW_BUILD_WAYLAND OFF CACHE BOOL "Avoid duplicate SDL/GLFW Wayland protocol objects" FORCE)
+endif()
+
 if(EMSCRIPTEN)
     message(STATUS "Emscripten build detected — forcing web-compatible feature set")
 
