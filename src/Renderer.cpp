@@ -438,8 +438,9 @@ void Renderer::RenderAdditionalGLWindows() {
 
 		// d->SetActiveWindow(w);
 
-		int vw = 0, vh = 0;
-		// w->GetSize(&vw, &vh);
+		const WindowSize fb = w->GetFramebufferSize();
+		const int vw = fb.width;
+		const int vh = fb.height;
 		if (vw > 0 && vh > 0)
 			d->Resize(vw, vh);
 
@@ -489,6 +490,16 @@ void Renderer::redraw() {
 #endif
 	if (!scene || !camera) return;
 	if (!useVulkan && !shader) return;
+
+#ifdef FE_HAS_WINDOW
+	{
+		const WindowSize fb = window->GetFramebufferSize();
+		if (fb.width > 0 && fb.height > 0) {
+			renderDevice->Resize(fb.width, fb.height);
+			camera->SetAspect(fb.width, fb.height);
+		}
+	}
+#endif
 
 	clear();
 
