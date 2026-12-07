@@ -129,6 +129,8 @@ namespace fe {
 			glm::quat rightAimOrientation{1.0f, 0.0f, 0.0f, 0.0f};
 			bool leftGripPressed = false;
 			bool rightGripPressed = false;
+			float leftGripValue = 0.0f;
+			float rightGripValue = 0.0f;
 			bool leftGripPoseActive = false;
 			bool leftAimPoseActive = false;
 			bool rightGripPoseActive = false;
