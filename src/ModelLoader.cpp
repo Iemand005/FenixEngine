@@ -19,6 +19,145 @@
 using namespace fe;
 
 // ---------------------------------------------------------------------
+// Recursive glTF node processor (file scope, used by ModelLoader::LoadModel)
+// ---------------------------------------------------------------------
+void ProcessNodeGLTF(cgltf_node* node, fe::Object* parent, std::unordered_map<const cgltf_node*, fe::Object*>& nodeObjects)
+{
+	auto obj = std::make_unique<fe::Object>();
+	obj->name = node->name ? node->name : "GLBNode";
+
+	if (node->has_matrix) {
+		glm::mat4 mat = glm::make_mat4(node->matrix);
+		glm::vec3 skew;
+		glm::vec4 perspective;
+		glm::decompose(mat, obj->state.scale, obj->state.orientation, obj->state.position, skew, perspective);
+	}
+	else {
+		obj->state.position = glm::vec3(
+			node->translation ? node->translation[0] : 0.0f,
+			node->translation ? node->translation[1] : 0.0f,
+			node->translation ? node->translation[2] : 0.0f);
+		obj->state.orientation = glm::quat(
+			node->rotation ? node->rotation[3] : 1.0f,
+			node->rotation ? node->rotation[0] : 0.0f,
+			node->rotation ? node->rotation[1] : 0.0f,
+			node->rotation ? node->rotation[2] : 0.0f);
+		obj->state.scale = glm::vec3(
+			node->scale ? node->scale[0] : 1.0f,
+			node->scale ? node->scale[1] : 1.0f,
+			node->scale ? node->scale[2] : 1.0f);
+	}
+
+	if (node->mesh) {
+		for (cgltf_size p = 0; p < node->mesh->primitives_count; ++p) {
+			const cgltf_primitive* prim = &node->mesh->primitives[p];
+
+			const cgltf_accessor* pos_accessor = cgltf_find_accessor(prim, cgltf_attribute_type_position, 0);
+			const cgltf_accessor* norm_accessor = cgltf_find_accessor(prim, cgltf_attribute_type_normal, 0);
+			const cgltf_accessor* uv_accessor = cgltf_find_accessor(prim, cgltf_attribute_type_texcoord, 0);
+
+			if (!pos_accessor) continue;
+
+			cgltf_size vertex_count = pos_accessor->count;
+			std::vector<Vertex> vertices(vertex_count);
+
+			for (cgltf_size i = 0; i < vertex_count; ++i) {
+				glm::vec3 pos(0.0f), norm(0.0f, 1.0f, 0.0f);
+				glm::vec2 uv(0.0f);
+
+				cgltf_float pos_data[3];
+				if (cgltf_accessor_read_float(pos_accessor, i, pos_data, 3)) {
+					pos.x = pos_data[0]; pos.y = pos_data[1]; pos.z = pos_data[2];
+				}
+
+				if (norm_accessor) {
+					cgltf_float norm_data[3];
+					if (cgltf_accessor_read_float(norm_accessor, i, norm_data, 3)) {
+						norm.x = norm_data[0]; norm.y = norm_data[1]; norm.z = norm_data[2];
+					}
+				}
+
+				if (uv_accessor) {
+					cgltf_float uv_data[2];
+					if (cgltf_accessor_read_float(uv_accessor, i, uv_data, 2)) {
+						uv.x = uv_data[0]; uv.y = uv_data[1];
+					}
+				}
+
+				vertices[i] = Vertex(pos.x, pos.y, pos.z, norm.x, norm.y, norm.z, uv.x, uv.y);
+			}
+
+			std::vector<unsigned int> indices;
+			if (prim->indices) {
+				indices.resize(prim->indices->count);
+				for (cgltf_size i = 0; i < prim->indices->count; ++i)
+					indices[i] = ReadIndex(prim->indices, i);
+			}
+			else {
+				indices.resize(vertex_count);
+				for (cgltf_size i = 0; i < vertex_count; ++i) indices[i] = static_cast<unsigned int>(i);
+			}
+
+			auto& mesh = obj->EmplaceMesh<Vertex>(std::move(vertices), std::move(indices));
+
+			if (prim->material) {
+				auto& pbr = prim->material->pbr_metallic_roughness;
+				float alpha = pbr.base_color_factor[3];
+				mesh.SetColor(glm::vec4(
+					pbr.base_color_factor[0],
+					pbr.base_color_factor[1],
+					pbr.base_color_factor[2],
+					alpha));
+				auto alphaMode = prim->material->alpha_mode;
+				if (alphaMode == cgltf_alpha_mode_blend) {
+					mesh.hasTransparency = true;
+				}
+				else if (alphaMode != cgltf_alpha_mode_opaque && alpha < 0.99f) {
+					mesh.hasTransparency = true;
+				}
+
+				auto* texView = &pbr.base_color_texture;
+				if (texView->texture && texView->texture->image) {
+					auto* image = texView->texture->image;
+					if (image->buffer_view) {
+						const uint8_t* raw = static_cast<const uint8_t*>(image->buffer_view->buffer->data) + image->buffer_view->offset;
+						int w, h, n;
+						uint8_t* pixels = stbi_load_from_memory(raw, static_cast<int>(image->buffer_view->size), &w, &h, &n, 4);
+						if (pixels) {
+							ImageData img; img.width = w; img.height = h; img.channels = 4;
+							img.pixels.assign(pixels, pixels + w * h * 4);
+							stbi_image_free(pixels);
+							mesh.loadTexture(img);
+						}
+					}
+					else if (image->uri) {
+						std::filesystem::path glbDir = std::filesystem::path(fileName).parent_path();
+						std::string texPath = (glbDir / image->uri).string();
+						mesh.loadTexture(texPath);
+					}
+				}
+			}
+		}
+	}
+
+	nodeObjects[node] = obj.get();
+
+	if (!obj->meshes.empty()) {
+		auto* firstMesh = obj->meshes[0].get();
+		if (firstMesh) {
+			glm::vec4 mc = firstMesh->GetColor();
+			obj->color = glm::vec3(mc);
+		}
+	}
+
+	Object* rawPtr = parent->AddChild(std::move(obj));
+
+	for (cgltf_size i = 0; i < node->children_count; ++i) {
+		ProcessNodeGLTF(node->children[i], rawPtr, nodeObjects);
+	}
+}
+
+// ---------------------------------------------------------------------
 // Helper: read accessors
 // ---------------------------------------------------------------------
 inline glm::vec3 ReadVec3(const cgltf_accessor* acc, cgltf_size idx, const glm::vec3& fallback = glm::vec3(0.0f))
@@ -180,7 +319,56 @@ std::shared_ptr<fe::Object> fe::ModelLoader::LoadModel(const std::string& fileNa
 	// -------------------------------------------------------------------
 	// Process a glTF node and its children recursively.
 	// -------------------------------------------------------------------
-	auto ProcessNode = [&](cgltf_node* node, fe::Object* parent) -> void {
+// Recursive function to process glTF nodes.
+	static void ProcessNodeGLTF(cgltf_node* node, fe::Object* parent, std::unordered_map<const cgltf_node*, fe::Object*>& nodeObjects) {
+		auto obj = std::make_unique<fe::Object>();
+		obj->name = node->name ? node->name : "GLBNode";
+
+		if (node->has_matrix) {
+			glm::mat4 mat = glm::make_mat4(node->matrix);
+			glm::vec3 skew;
+			glm::vec4 perspective;
+			glm::decompose(mat, obj->state.scale, obj->state.orientation, obj->state.position, skew, perspective);
+		}
+		else {
+			obj->state.position = glm::vec3(
+				node->translation ? node->translation[0] : 0.0f,
+				node->translation ? node->translation[1] : 0.0f,
+				node->translation ? node->translation[2] : 0.0f);
+			obj->state.orientation = glm::quat(
+				node->rotation ? node->rotation[3] : 1.0f,
+				node->rotation ? node->rotation[0] : 0.0f,
+				node->rotation ? node->rotation[1] : 0.0f,
+				node->rotation ? node->rotation[2] : 0.0f);
+			obj->state.scale = glm::vec3(
+				node->scale ? node->scale[0] : 1.0f,
+				node->scale ? node->scale[1] : 1.0f,
+				node->scale ? node->scale[2] : 1.0f);
+		}
+
+		if (node->mesh) {
+			for (cgltf_size p = 0; p < node->mesh->primitives_count; ++p) {
+				const cgltf_primitive* prim = &node->mesh->primitives[p];
+				// ... mesh processing same as before ...
+			}
+		}
+
+		nodeObjects[node] = obj.get();
+
+		if (!obj->meshes.empty()) {
+			auto* firstMesh = obj->meshes[0].get();
+			if (firstMesh) {
+				glm::vec4 mc = firstMesh->GetColor();
+				obj->color = glm::vec3(mc);
+			}
+		}
+
+		Object* rawPtr = parent->AddChild(std::move(obj));
+
+		for (cgltf_size i = 0; i < node->children_count; ++i) {
+			ProcessNodeGLTF(node->children[i], rawPtr, nodeObjects);
+		}
+	}
 		auto obj = std::make_unique<fe::Object>();
 		obj->name = node->name ? node->name : "GLBNode";
 
@@ -313,13 +501,13 @@ std::shared_ptr<fe::Object> fe::ModelLoader::LoadModel(const std::string& fileNa
 
 		// Recurse children.
 		for (cgltf_size i = 0; i < node->children_count; ++i) {
-			ProcessNode(node->children[i], rawPtr);
+			ProcessNodeGLTF(node->children[i], rawPtr, nodeObjects);
 		}
-	};
+	}
 
 	if (data->scene) {
 		for (cgltf_size i = 0; i < data->scene->nodes_count; ++i) {
-			ProcessNode(data->scene->nodes[i], root.get());
+			ProcessNodeGLTF(data->scene->nodes[i], root.get(), nodeObjects);
 		}
 	}
 	else {
