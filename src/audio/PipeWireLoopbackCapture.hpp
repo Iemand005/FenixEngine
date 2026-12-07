@@ -144,6 +144,10 @@ public:
         }
     }
 
+    bool IsCapturing() const {
+        return m_loop != nullptr && m_context != nullptr && m_core != nullptr && m_stream != nullptr;
+    }
+
     void Shutdown() {
         if (m_loop) pw_thread_loop_stop(m_loop);
         if (m_stream) { pw_stream_destroy(m_stream); m_stream = nullptr; }
