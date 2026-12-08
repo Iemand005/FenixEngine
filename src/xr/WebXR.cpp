@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include "../Log.hpp"
 
 extern "C" void FE_WebXR_Js_CheckSupport();
 extern "C" void FE_WebXR_Js_RequestSession();
@@ -35,6 +36,37 @@ namespace {
 		return index >= 0 && index < count ? data[index] : 0.0f;
 	}
 
+	bool IsValidFov(const glm::vec4& fov) {
+		constexpr float maxHalfFov = 1.55f;
+		return std::isfinite(fov.x) && std::isfinite(fov.y) &&
+			std::isfinite(fov.z) && std::isfinite(fov.w) &&
+			fov.x < fov.y && fov.z < fov.w &&
+			std::abs(fov.x) < maxHalfFov && std::abs(fov.y) < maxHalfFov &&
+			std::abs(fov.z) < maxHalfFov && std::abs(fov.w) < maxHalfFov;
+	}
+
+	glm::vec4 MakeSafeFov(glm::vec4 fov) {
+		constexpr float maxHalfFov = 1.55f;
+		constexpr float defaultHalfFov = 0.785398163f;
+		if (!std::isfinite(fov.x) || !std::isfinite(fov.y) || fov.x >= fov.y ||
+			std::abs(fov.x) >= maxHalfFov || std::abs(fov.y) >= maxHalfFov) {
+			fov.x = -defaultHalfFov;
+			fov.y = defaultHalfFov;
+		}
+		if (!std::isfinite(fov.z) || !std::isfinite(fov.w) || fov.z >= fov.w ||
+			std::abs(fov.z) >= maxHalfFov || std::abs(fov.w) >= maxHalfFov) {
+			fov.z = -defaultHalfFov;
+			fov.w = defaultHalfFov;
+		}
+		return fov;
+	}
+
+	bool IsValidViewport(const glm::ivec4& viewport, uint32_t width, uint32_t height) {
+		return viewport.x >= 0 && viewport.y >= 0 && viewport.z > 0 && viewport.w > 0 &&
+			static_cast<uint64_t>(viewport.x) + static_cast<uint64_t>(viewport.z) <= width &&
+			static_cast<uint64_t>(viewport.y) + static_cast<uint64_t>(viewport.w) <= height;
+	}
+
 }
 
 namespace fe {
@@ -44,6 +76,8 @@ namespace fe {
 		bool requested = false;
 		bool sessionActive = false;
 		bool passthroughEnabled = false;
+		bool invalidFovWarningIssued = false;
+		bool invalidViewportWarningIssued = false;
 		uint32_t width = 0;
 		uint32_t height = 0;
 		std::vector<View> views;
@@ -232,11 +266,22 @@ namespace fe {
 		head.orientation = ReadQuat(data, count, 6);
 		(void)head;
 
-		const glm::vec4 leftFov = ReadFov(data, count, 17);
+		const glm::vec4 rawLeftFov = ReadFov(data, count, 17);
+		const glm::vec4 leftFov = MakeSafeFov(rawLeftFov);
+		if (!IsValidFov(rawLeftFov) && !impl->invalidFovWarningIssued) {
+			impl->invalidFovWarningIssued = true;
+			fe::LogWarning("WebXR returned a non-finite, inverted, or near-180-degree eye FOV; using a safe fallback angle");
+		}
 		impl->views.push_back({ReadVec3(data, count, 10), ReadQuat(data, count, 13), leftFov});
-		if (viewCount > 1)
+		if (viewCount > 1) {
+			const glm::vec4 rawRightFov = trailingDataOffset ? ReadFov(data, count, 31) : leftFov;
+			if (!IsValidFov(rawRightFov) && !impl->invalidFovWarningIssued) {
+				impl->invalidFovWarningIssued = true;
+				fe::LogWarning("WebXR returned a non-finite, inverted, or near-180-degree right-eye FOV; using a safe fallback angle");
+			}
 			impl->views.push_back({ReadVec3(data, count, 24), ReadQuat(data, count, 27),
-				trailingDataOffset ? ReadFov(data, count, 31) : leftFov});
+				trailingDataOffset ? MakeSafeFov(rawRightFov) : leftFov});
+		}
 
 		InputState& input = impl->input;
 		input.headPosition = head.position;
@@ -279,6 +324,27 @@ namespace fe {
 			static_cast<int>(ReadFloat(data, count, 77 + trailingDataOffset)),
 			static_cast<int>(ReadFloat(data, count, 78 + trailingDataOffset)),
 			static_cast<int>(ReadFloat(data, count, 79 + trailingDataOffset)));
+
+		const bool validLeftViewport = IsValidViewport(impl->viewports[0], impl->width, impl->height);
+		const bool validRightViewport = viewCount == 1 ||
+			IsValidViewport(impl->viewports[1], impl->width, impl->height);
+		if (!validLeftViewport || !validRightViewport) {
+			if (!impl->invalidViewportWarningIssued) {
+				impl->invalidViewportWarningIssued = true;
+				fe::LogWarning("WebXR returned an invalid eye viewport; using a full-frame or side-by-side fallback");
+			}
+			if (viewCount == 1) {
+				impl->viewports[0] = glm::ivec4(0, 0,
+					static_cast<int>(impl->width), static_cast<int>(impl->height));
+				impl->viewports[1] = impl->viewports[0];
+			} else if (impl->width >= 2 && impl->height > 0) {
+				const uint32_t leftWidth = impl->width / 2;
+				impl->viewports[0] = glm::ivec4(0, 0,
+					static_cast<int>(leftWidth), static_cast<int>(impl->height));
+				impl->viewports[1] = glm::ivec4(static_cast<int>(leftWidth), 0,
+					static_cast<int>(impl->width - leftWidth), static_cast<int>(impl->height));
+			}
+		}
 	}
 
 }
