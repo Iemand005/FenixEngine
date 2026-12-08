@@ -105,13 +105,6 @@ namespace fe {
 
 		void PollActionsAndUpdateMovement();
 
-		// Runs once per XR frame while a WebXR session is active. The emscripten
-		// main loop is paused during XR, so Game::Update()/scene->Update() (which
-		// applies player movement and refreshes scene objects such as hand models)
-		// does not run; this hook lets a derived game update per-frame state, e.g.
-		// reposition XR hands from the current input state.
-		virtual void UpdateXR(float dt) {}
-
 #ifdef FE_INCLUDE_WEBXR
 		void HandleWebXRSupportResult(bool supported);
 		void HandleWebXRSessionStarted(uint32_t width, uint32_t height);

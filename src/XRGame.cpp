@@ -123,6 +123,7 @@ struct fe::XRGame::Impl {
 	bool useVulkan = false;
 	bool drawVR = false;
 	bool drawOpenVR = false;
+	bool redrawVRRunning = false;
 	XRDevice input;
 	OpenXR::SwapchainInfo swapchainInfo;
 #ifdef FE_INCLUDE_WEBXR
@@ -542,7 +543,8 @@ void XRGame::Redraw(uint64_t fbo) {
 		#endif
 
 		#if !defined(FE_EXCLUDE_OPENXR) || defined(FE_INCLUDE_WEBXR)
-		if (impl->drawVR) RedrawVR();
+		if (impl->drawVR && !impl->redrawVRRunning)
+			RedrawVR();
 		#endif
 		if (drawWindow) RedrawWindow(fbo);
 		CheckErrors();
@@ -553,19 +555,24 @@ void XRGame::RedrawVR() {
 #if !defined(FE_EXCLUDE_OPENXR) || defined(FE_INCLUDE_WEBXR)
 	if (!impl->input.IsSessionRunning())
 		return;
+	if (impl->redrawVRRunning)
+		return; // re-entrancy guard: Step() below calls Redraw()
+	impl->redrawVRRunning = true;
 
 	std::vector<XRDevice::View> views;
-	if (!impl->input.BeginFrame(swapchainImageIndex, views))
+	if (!impl->input.BeginFrame(swapchainImageIndex, views)) {
+		impl->redrawVRRunning = false;
 		return;
+	}
 	PollActionsAndUpdateMovement();
 
-	// While an XR session is active the emscripten main loop is paused, so the
-	// normal per-frame update (Game::Update() -> scene->Update() ->
-	// Object::Update()/Character::Update()) never runs. Run it here each XR
-	// frame so thumbstick movement is applied to the player position and scene
-	// objects (e.g. XR hand models) are refreshed every frame.
-	this->Update();
-	this->UpdateXR(scene->GetDeltaTime());
+	// The emscripten main loop is paused while a WebXR session is active, so the
+	// normal per-frame game step (Step() -> input, movement, chunks, scene
+	// objects, hand models, camera) does not run. Run it once here each XR
+	// frame so everything stays alive automatically for every game, then render
+	// the XR eyes below.
+	this->fpsCounter.update();
+	this->Step();
 
 	if (shader) {
 		shader->Use();
@@ -637,5 +644,6 @@ void XRGame::RedrawVR() {
 		renderDevice->WaitForVRFrame();
 #endif
 	impl->input.EndFrame();
+	impl->redrawVRRunning = false;
 #endif
 }
