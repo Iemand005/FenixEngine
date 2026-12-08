@@ -223,7 +223,11 @@ namespace fe {
 			suggestedBindings.interactionProfile = profilePathHandle;
 			suggestedBindings.suggestedBindings = bindings.data();
 			suggestedBindings.countSuggestedBindings = static_cast<uint32_t>(bindings.size());
-			CheckResult(xrSuggestInteractionProfileBindings(instance, &suggestedBindings), "xrSuggestInteractionProfileBindings");
+			const XrResult result = xrSuggestInteractionProfileBindings(instance, &suggestedBindings);
+			if (XR_FAILED(result))
+				impl_unsupported_profile_hint(profilePath, result);
+			else
+				Log("OpenXR suggested interaction bindings: " + std::string(profilePath));
 		}
 
 		void ApplyPendingHaptics() {
@@ -310,12 +314,27 @@ namespace fe {
 				SuggestProfileBindings(profile, bindings);
 			};
 
+			// Core Oculus and Khronos profiles remain useful fallbacks. Vendor-
+			// specific profiles are omitted unless their required OpenXR extension
+			// is enabled by this implementation.
 			suggestThumbstickProfile("/interaction_profiles/oculus/touch_controller", true, true);
+			SuggestProfileBindings("/interaction_profiles/khr/simple_controller", {
+				{leftTriggerAction, Path("/user/hand/left/input/select/click")},
+				{rightTriggerAction, Path("/user/hand/right/input/select/click")},
+				{leftGripAction, Path("/user/hand/left/input/grab/click")},
+				{rightGripAction, Path("/user/hand/right/input/grab/click")},
+				{leftGripPoseAction, Path("/user/hand/left/input/grip/pose")},
+				{leftAimPoseAction, Path("/user/hand/left/input/aim/pose")},
+				{rightGripPoseAction, Path("/user/hand/right/input/grip/pose")},
+				{rightAimPoseAction, Path("/user/hand/right/input/aim/pose")},
+				{leftHapticAction, Path("/user/hand/left/output/haptic")},
+				{rightHapticAction, Path("/user/hand/right/output/haptic")},
+			});
+
+			// These profiles do not require vendor-specific extensions.
 			suggestThumbstickProfile("/interaction_profiles/microsoft/motion_controller", false, false);
 			// Index maps its face buttons to a/b, so only triggers are bound there.
 			suggestThumbstickProfile("/interaction_profiles/valve/index_controller", true, false);
-			suggestThumbstickProfile("/interaction_profiles/bytedance/pico_touch_controller", true, true);
-			suggestThumbstickProfile("/interaction_profiles/meta/touch_pro_controller", true, true);
 
 			SuggestProfileBindings("/interaction_profiles/htc/vive_controller", {
 				{moveAction, Path("/user/hand/left/input/trackpad")},
@@ -349,10 +368,6 @@ namespace fe {
 			};
 
 			createActionSpace(leftGripPoseAction, &gripPoseSpace[0]);
-			createActionSpace(leftAimPoseAction, &aimPoseSpace[0]);
-			createActionSpace(rightGripPoseAction, &gripPoseSpace[1]);
-			createActionSpace(rightAimPoseAction, &aimPoseSpace[1]);
-		}
 
 		bool ReadButton(XrAction action) {
 			if (action == XR_NULL_HANDLE)
@@ -979,12 +994,22 @@ namespace fe {
 		bool selectedFormat = false;
 #if defined(XR_USE_GRAPHICS_API_VULKAN)
 		if (impl->useVulkan) {
-			for (VkFormat unormFormat : {VK_FORMAT_B8G8R8A8_UNORM, VK_FORMAT_R8G8B8A8_UNORM}) {
+			for (VkFormat srgbFormat : {VK_FORMAT_B8G8R8A8_SRGB, VK_FORMAT_R8G8B8A8_SRGB}) {
 				if (std::find(formats.begin(), formats.end(),
-						static_cast<int64_t>(unormFormat)) != formats.end()) {
-					chosenFormat = static_cast<int64_t>(unormFormat);
+						static_cast<int64_t>(srgbFormat)) != formats.end()) {
+					chosenFormat = static_cast<int64_t>(srgbFormat);
 					selectedFormat = true;
 					break;
+				}
+			}
+			if (!selectedFormat) {
+				for (VkFormat unormFormat : {VK_FORMAT_B8G8R8A8_UNORM, VK_FORMAT_R8G8B8A8_UNORM}) {
+					if (std::find(formats.begin(), formats.end(),
+							static_cast<int64_t>(unormFormat)) != formats.end()) {
+						chosenFormat = static_cast<int64_t>(unormFormat);
+						selectedFormat = true;
+						break;
+					}
 				}
 			}
 		}

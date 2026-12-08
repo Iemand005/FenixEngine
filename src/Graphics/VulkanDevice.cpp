@@ -1171,7 +1171,7 @@ VkPipeline VulkanDevice::GetGraphicsPipeline(VertexFormat format, bool transpare
 		VkImage colorImage = colorFormat != 0
 			? reinterpret_cast<VkImage>(nativeImage)
 			: GetColorAttachmentImage(nativeImage);
-		VkFormat fmt = colorFormat != 0 ? static_cast<VkFormat>(colorFormat) : swapChainImageFormat_;
+		VkFormat fmt = colorFormat != 0 ? static_cast<VkFormat>(depthFormat) : swapChainImageFormat_;
 
 		VkImageViewCreateInfo viewInfo{};
 		viewInfo.sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO;
@@ -1757,7 +1757,7 @@ void VulkanDevice::setupWindowResources(IWindow* window) {
 
 		VkSurfaceFormatKHR surfaceFormat = chooseSwapSurfaceFormat(support.formats);
 		VkPresentModeKHR presentMode = chooseSwapPresentMode(support.presentModes, vsyncEnabled_);
-		VkExtent2D extent = chooseSwapExtent(support.capabilities);
+		VkExtent2D extent = chooseSwapExtent(support.capabilities, currentWindow_);
 
 		uint32_t imageCount = support.capabilities.minImageCount + 1;
 		if (support.capabilities.maxImageCount > 0 && imageCount > support.capabilities.maxImageCount) {
@@ -1842,17 +1842,21 @@ void VulkanDevice::setupWindowResources(IWindow* window) {
 
 
 
- VkExtent2D VulkanDevice::chooseSwapExtent(const VkSurfaceCapabilitiesKHR& capabilities) {
-
-		if (capabilities.currentExtent.width != UINT32_MAX) {
-			return capabilities.currentExtent;
-		}
+ VkExtent2D VulkanDevice::chooseSwapExtent(const VkSurfaceCapabilitiesKHR& capabilities, const IWindow* window) {
+	if (capabilities.currentExtent.width != UINT32_MAX && capabilities.currentExtent.height != UINT32_MAX)
 		return capabilities.currentExtent;
-	
+
+	WindowSize size = window ? window->GetFramebufferSize() : WindowSize{};
+	VkExtent2D extent{
+		static_cast<uint32_t>(std::max(1, size.width)),
+		static_cast<uint32_t>(std::max(1, size.height))
+	};
+	extent.width = std::max(capabilities.minImageExtent.width,
+		std::min(capabilities.maxImageExtent.width, extent.width));
+	extent.height = std::max(capabilities.minImageExtent.height,
+		std::min(capabilities.maxImageExtent.height, extent.height));
+	return extent;
 }
-
-
-
  void VulkanDevice::createImageViews(VulkanWindowResources& res) {
 
 		res.imageViews.resize(res.swapChainImages.size());
