@@ -559,6 +559,14 @@ void XRGame::RedrawVR() {
 		return;
 	PollActionsAndUpdateMovement();
 
+	// While an XR session is active the emscripten main loop is paused, so the
+	// normal per-frame update (Game::Update() -> scene->Update() ->
+	// Object::Update()/Character::Update()) never runs. Run it here each XR
+	// frame so thumbstick movement is applied to the player position and scene
+	// objects (e.g. XR hand models) are refreshed every frame.
+	this->Update();
+	this->UpdateXR(scene->GetDeltaTime());
+
 	if (shader) {
 		shader->Use();
 		UploadLights(shader.get(), scene.get());
