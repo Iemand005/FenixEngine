@@ -277,8 +277,15 @@ void XRGame::initOpenXR() {
 			binding.display = window->GetWaylandDisplay();
 		} else if (videoDriver && SDL_strcmp(videoDriver, "x11") == 0) {
 			binding.windowSystem = OpenXR::GraphicsBinding::WindowSystem::X11;
-			Display* display = static_cast<Display*>(window->GetX11Display());
+			Display* display = glXGetCurrentDisplay();
+			if (!display)
+				display = static_cast<Display*>(window->GetX11Display());
 			GLXContext context = glXGetCurrentContext();
+			GLXDrawable drawable = glXGetCurrentDrawable();
+			if (!display || !context || !drawable) {
+				fe::LogWarning("OpenXR OpenGL/X11 binding is missing display, context, or drawable");
+				return;
+			}
 			int framebufferConfigId = 0;
 			glXQueryContext(display, context, GLX_FBCONFIG_ID, &framebufferConfigId);
 			int attributes[] = {GLX_FBCONFIG_ID, framebufferConfigId, None};
@@ -294,7 +301,7 @@ void XRGame::initOpenXR() {
 			glXGetFBConfigAttrib(display, framebufferConfig, GLX_VISUAL_ID, &visualId);
 			binding.display = display;
 			binding.context = context;
-			binding.drawable = static_cast<uintptr_t>(window->GetGLXDrawable());
+			binding.drawable = static_cast<uintptr_t>(drawable);
 			binding.framebufferConfig = reinterpret_cast<uintptr_t>(framebufferConfig);
 			binding.visualId = static_cast<uintptr_t>(visualId);
 		} else {

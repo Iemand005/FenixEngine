@@ -185,7 +185,12 @@ namespace fe {
 
 		bool CheckResult(XrResult result, const char* operation) const {
 			if (XR_FAILED(result)) {
-				fe::LogWarning("OpenXR %s failed: %d", operation, static_cast<int>(result));
+				char resultText[XR_MAX_RESULT_STRING_SIZE] = {};
+				if (instance != XR_NULL_HANDLE && XR_SUCCEEDED(xrResultToString(instance, result, resultText))) {
+					fe::LogWarning("OpenXR %s failed: %d (%s)", operation, static_cast<int>(result), resultText);
+				} else {
+					fe::LogWarning("OpenXR %s failed: %d", operation, static_cast<int>(result));
+				}
 				return false;
 			}
 			return true;
