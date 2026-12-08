@@ -48,7 +48,7 @@ namespace {
 // all preserved correctly and the horizon stays level.
 // Flip the sign here if your WebXR runtime reports a different forward axis.
 glm::quat WebXrOrientationToEngine(const glm::quat& xrOrientation) {
-	return glm::angleAxis(glm::radians(-90.0f), glm::vec3(0.0f, 1.0f, 0.0f)) * xrOrientation;
+	return xrOrientation;
 }
 }
 
