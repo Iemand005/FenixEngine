@@ -1021,6 +1021,11 @@ namespace fe {
 					}
 				}
 			}
+		}
+#endif
+		if (!selectedFormat) {
+			for (int64_t format : formats) {
+				if (format == preferredFormat) {
 					chosenFormat = format;
 					selectedFormat = true;
 					break;
