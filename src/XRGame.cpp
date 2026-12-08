@@ -221,6 +221,22 @@ void XRGame::HandleWebXRSessionStarted(uint32_t width, uint32_t height) {
 void XRGame::HandleWebXRFrame(float* data, int count) {
 	impl->input.SetFrameData(data, count);
 	impl->input.PollEvents();
+	static bool firstFrameLogged = false;
+	if (!firstFrameLogged) {
+		firstFrameLogged = true;
+		fe::Log("[FenixWebXR] engine received frame: data=%p count=%d sessionRunning=%d",
+			static_cast<void*>(data), count, impl->input.IsSessionRunning() ? 1 : 0);
+		if (data && count >= 80) {
+			const int tail = count >= 83 ? 3 : 0;
+			const int viewport = 72 + tail;
+			fe::Log("[FenixWebXR] frame packet: views=%.0f leftFov=(%.3f,%.3f,%.3f,%.3f) rightFov=(%.3f,%.3f,%.3f,%.3f) viewports=(%.0f,%.0f,%.0f,%.0f)/(... %.0f,%.0f,%.0f,%.0f)",
+				data[0], data[17], data[18], data[19], data[20],
+				tail ? data[31] : data[17], tail ? data[32] : data[18],
+				tail ? data[33] : data[19], tail ? data[34] : data[20],
+				data[viewport], data[viewport + 1], data[viewport + 2], data[viewport + 3],
+				data[viewport + 4], data[viewport + 5], data[viewport + 6], data[viewport + 7]);
+		}
+	}
 	if (impl->input.IsSessionRunning()) RedrawVR();
 }
 
