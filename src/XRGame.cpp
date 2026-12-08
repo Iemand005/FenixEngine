@@ -34,21 +34,13 @@ using namespace fe;
 namespace {
 	XRGame* g_webXRRGame = nullptr;
 
-// WebXR (and the engine's quaternion camera path) use -Z as forward, but some
-// setups/scenes are authored around +X as the resting forward direction. Apply
-// the -90 deg correction around world Y so the XR view matches the engine's
-// world convention.
-//
-// IMPORTANT: this must be PRE-multiplied (world-space), not post-multiplied.
-// A local post-multiply (xr * Ry(-90)) only works while the head is level; as
-// soon as the head pitches, it leaves the forward vector horizontal while the
-// up vector rolls sideways, so the user perceives the whole world tilted/rolled
-// (e.g. Meta's WebXR simulator, which starts with a pitched view). Pre-
-// multiplying rotates the XR pose in world space, so yaw, pitch and roll are
-// all preserved correctly and the horizon stays level.
-// Flip the sign here if your WebXR runtime reports a different forward axis.
+// Some WebXR runtimes report the head/controller pose with +X as the forward
+// direction (matching the engine's yaw/pitch camera path), while the quaternion
+// camera path used for XR rendering (updateView(quat)) treats -Z as forward.
+// Rotate -90 deg around Y so XR forward aligns with the engine camera. Flip the
+// sign here if your WebXR runtime reports a different forward axis.
 glm::quat WebXrOrientationToEngine(const glm::quat& xrOrientation) {
-	return glm::angleAxis(glm::radians(-90.0f), glm::vec3(0.0f, 1.0f, 0.0f)) * xrOrientation;
+	return xrOrientation * glm::angleAxis(glm::radians(-90.0f), glm::vec3(0.0f, 1.0f, 0.0f));
 }
 }
 
@@ -608,14 +600,10 @@ void XRGame::RedrawVR() {
 	// orientation, so views[0] is sufficient.
 	if (!views.empty()) {
 		const glm::vec3 headPos = worldOrigin + yaw * views[0].position;
-		// The WebXR head pose is already an absolute world orientation. Do NOT
-		// premultiply playerYaw (body yaw from thumbstick look) into it -- that
-		// would lock the camera at a constant body-yaw offset instead of following
-		// the HMD. playerYaw still drives movement direction via GetWorldInputState.
 #ifdef FE_INCLUDE_WEBXR
-		const glm::quat headRot = WebXrOrientationToEngine(views[0].orientation);
+		const glm::quat headRot = WebXrOrientationToEngine(yaw * views[0].orientation);
 #else
-		const glm::quat headRot = views[0].orientation;
+		const glm::quat headRot = yaw * views[0].orientation;
 #endif
 		camera->setPosition(headPos);
 		camera->front = headRot * glm::vec3(0.0f, 0.0f, -1.0f);
@@ -638,9 +626,9 @@ void XRGame::RedrawVR() {
 #endif
 		const glm::vec3 worldEyePosition = worldOrigin + yaw * view.position;
 #ifdef FE_INCLUDE_WEBXR
-		const glm::quat worldEyeOrientation = WebXrOrientationToEngine(view.orientation);
+		const glm::quat worldEyeOrientation = WebXrOrientationToEngine(yaw * view.orientation);
 #else
-		const glm::quat worldEyeOrientation = view.orientation;
+		const glm::quat worldEyeOrientation = yaw * view.orientation;
 #endif
 		camera->updateView(worldEyePosition, worldEyeOrientation);
 		if (view.hasProjectionMatrix)
