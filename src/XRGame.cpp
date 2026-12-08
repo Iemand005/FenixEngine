@@ -37,8 +37,10 @@ namespace {
 // Some WebXR runtimes report the head/controller pose with +X as the forward
 // direction (matching the engine's yaw/pitch camera path), while the quaternion
 // camera path used for XR rendering (updateView(quat)) treats -Z as forward.
-// Rotate -90 deg around Y so XR forward aligns with the engine camera. Flip the
-// sign here if your WebXR runtime reports a different forward axis.
+// Post-multiply -90 deg around Y so XR forward (+X) aligns with engine forward
+// (-Z). Post-multiplication keeps yaw and pitch separable (rotations around Y
+// commute), so it won't introduce roll when the head is pitched up/down.
+// Flip the sign here if your WebXR runtime reports a different forward axis.
 glm::quat WebXrOrientationToEngine(const glm::quat& xrOrientation) {
 	return xrOrientation * glm::angleAxis(glm::radians(-90.0f), glm::vec3(0.0f, 1.0f, 0.0f));
 }
@@ -600,10 +602,14 @@ void XRGame::RedrawVR() {
 	// orientation, so views[0] is sufficient.
 	if (!views.empty()) {
 		const glm::vec3 headPos = worldOrigin + yaw * views[0].position;
+		// The WebXR head pose is already an absolute world orientation. Do NOT
+		// premultiply playerYaw (body yaw from thumbstick look) into it -- that
+		// would lock the camera at a constant body-yaw offset instead of following
+		// the HMD. playerYaw still drives movement direction via GetWorldInputState.
 #ifdef FE_INCLUDE_WEBXR
-		const glm::quat headRot = WebXrOrientationToEngine(yaw * views[0].orientation);
+		const glm::quat headRot = WebXrOrientationToEngine(views[0].orientation);
 #else
-		const glm::quat headRot = yaw * views[0].orientation;
+		const glm::quat headRot = views[0].orientation;
 #endif
 		camera->setPosition(headPos);
 		camera->front = headRot * glm::vec3(0.0f, 0.0f, -1.0f);
@@ -626,9 +632,9 @@ void XRGame::RedrawVR() {
 #endif
 		const glm::vec3 worldEyePosition = worldOrigin + yaw * view.position;
 #ifdef FE_INCLUDE_WEBXR
-		const glm::quat worldEyeOrientation = WebXrOrientationToEngine(yaw * view.orientation);
+		const glm::quat worldEyeOrientation = WebXrOrientationToEngine(view.orientation);
 #else
-		const glm::quat worldEyeOrientation = yaw * view.orientation;
+		const glm::quat worldEyeOrientation = view.orientation;
 #endif
 		camera->updateView(worldEyePosition, worldEyeOrientation);
 		if (view.hasProjectionMatrix)
