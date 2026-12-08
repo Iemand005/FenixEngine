@@ -37,10 +37,12 @@ namespace {
 // Some WebXR runtimes report the head/controller pose with +X as the forward
 // direction (matching the engine's yaw/pitch camera path), while the quaternion
 // camera path used for XR rendering (updateView(quat)) treats -Z as forward.
-// Rotate -90 deg around Y so XR forward aligns with the engine camera. Flip the
-// sign here if your WebXR runtime reports a different forward axis.
+// Post-multiply +90 deg around Y so XR forward (+X) aligns with engine forward
+// (-Z). Post-multiplication keeps yaw and pitch separable (rotations around Y
+// commute), so it won't introduce roll when the head is pitched up/down.
+// Flip the sign here if your WebXR runtime reports a different forward axis.
 glm::quat WebXrOrientationToEngine(const glm::quat& xrOrientation) {
-	return xrOrientation * glm::angleAxis(glm::radians(-90.0f), glm::vec3(0.0f, 1.0f, 0.0f));
+	return xrOrientation * glm::angleAxis(glm::radians(90.0f), glm::vec3(0.0f, 1.0f, 0.0f));
 }
 }
 
