@@ -91,6 +91,8 @@ namespace fe {
 		void DisableVR();
 		void LaunchVR();
 		void ToggleXR();
+		virtual void ToggleDebugUI() {}
+		virtual bool IsDebugUIVisible() const { return false; }
 
 		bool IsPassthroughSupported() const;
 		bool IsPassthroughEnabled() const;

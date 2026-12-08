@@ -62,6 +62,14 @@ extern "C" {
 		if (g_webXRRGame) g_webXRRGame->GetOpenXR().RequestSession();
 	}
 
+	EMSCRIPTEN_KEEPALIVE void FE_ToggleImGui() {
+		if (g_webXRRGame) g_webXRRGame->ToggleDebugUI();
+	}
+
+	EMSCRIPTEN_KEEPALIVE int FE_IsImGuiVisible() {
+		return g_webXRRGame && g_webXRRGame->IsDebugUIVisible() ? 1 : 0;
+	}
+
 	EMSCRIPTEN_KEEPALIVE int FE_WebXR_IsSupported() {
 		return g_webXRRGame && g_webXRRGame->GetOpenXR().IsSupported() ? 1 : 0;
 	}
