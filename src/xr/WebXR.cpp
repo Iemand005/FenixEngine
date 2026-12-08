@@ -218,7 +218,7 @@ namespace fe {
 	}
 
 	void WebXR::SetFrameData(const float* data, int count) {
-		if (!data || count < 80) return;
+		if (!data || count < 83) return;
 
 		const int viewCount = static_cast<int>(data[0]) == 1 ? 1 : 2;
 		impl->width = static_cast<uint32_t>(data[1]);
@@ -238,42 +238,42 @@ namespace fe {
 		InputState& input = impl->input;
 		input.headPosition = head.position;
 		input.headOrientation = head.orientation;
-		input.leftGripPosition = ReadVec3(data, count, 32);
-		input.leftGripOrientation = ReadQuat(data, count, 35);
-		input.leftGripPoseActive = ReadFloat(data, count, 39) > 0.5f;
-		input.leftAimPosition = ReadVec3(data, count, 40);
-		input.leftAimOrientation = ReadQuat(data, count, 43);
-		input.leftAimPoseActive = ReadFloat(data, count, 47) > 0.5f;
-		input.rightGripPosition = ReadVec3(data, count, 48);
-		input.rightGripOrientation = ReadQuat(data, count, 51);
-		input.rightGripPoseActive = ReadFloat(data, count, 55) > 0.5f;
-		input.rightAimPosition = ReadVec3(data, count, 56);
-		input.rightAimOrientation = ReadQuat(data, count, 59);
-		input.rightAimPoseActive = ReadFloat(data, count, 63) > 0.5f;
-		input.moveInput = glm::vec2(ReadFloat(data, count, 64), ReadFloat(data, count, 65));
-		input.lookInput = glm::vec2(ReadFloat(data, count, 66), ReadFloat(data, count, 67));
+		input.leftGripPosition = ReadVec3(data, count, 35);
+		input.leftGripOrientation = ReadQuat(data, count, 38);
+		input.leftGripPoseActive = ReadFloat(data, count, 42) > 0.5f;
+		input.leftAimPosition = ReadVec3(data, count, 43);
+		input.leftAimOrientation = ReadQuat(data, count, 46);
+		input.leftAimPoseActive = ReadFloat(data, count, 50) > 0.5f;
+		input.rightGripPosition = ReadVec3(data, count, 51);
+		input.rightGripOrientation = ReadQuat(data, count, 54);
+		input.rightGripPoseActive = ReadFloat(data, count, 58) > 0.5f;
+		input.rightAimPosition = ReadVec3(data, count, 59);
+		input.rightAimOrientation = ReadQuat(data, count, 62);
+		input.rightAimPoseActive = ReadFloat(data, count, 66) > 0.5f;
+		input.moveInput = glm::vec2(ReadFloat(data, count, 67), ReadFloat(data, count, 68));
+		input.lookInput = glm::vec2(ReadFloat(data, count, 69), ReadFloat(data, count, 70));
 
-		impl->heldMask = ReadFloat(data, count, 68);
-		const int pressedMask = static_cast<int>(ReadFloat(data, count, 69));
+		impl->heldMask = ReadFloat(data, count, 71);
+		const int pressedMask = static_cast<int>(ReadFloat(data, count, 72));
 		for (size_t i = 0; i < impl->buttonPressed.size(); ++i)
 			impl->buttonPressed[i] = ((pressedMask >> i) & 1) != 0;
 
-		impl->gripHeld[0] = Bit(ReadFloat(data, count, 70), 0) != 0;
-		impl->gripHeld[1] = Bit(ReadFloat(data, count, 70), 1) != 0;
-		const int gripPressedMask = static_cast<int>(ReadFloat(data, count, 71));
+		impl->gripHeld[0] = Bit(ReadFloat(data, count, 73), 0) != 0;
+		impl->gripHeld[1] = Bit(ReadFloat(data, count, 73), 1) != 0;
+		const int gripPressedMask = static_cast<int>(ReadFloat(data, count, 74));
 		impl->gripPressed[0] = Bit(gripPressedMask, 0) != 0;
 		impl->gripPressed[1] = Bit(gripPressedMask, 1) != 0;
 
 		impl->viewports[0] = glm::ivec4(
-			static_cast<int>(ReadFloat(data, count, 72)),
-			static_cast<int>(ReadFloat(data, count, 73)),
-			static_cast<int>(ReadFloat(data, count, 74)),
-			static_cast<int>(ReadFloat(data, count, 75)));
-		impl->viewports[1] = glm::ivec4(
+			static_cast<int>(ReadFloat(data, count, 75)),
 			static_cast<int>(ReadFloat(data, count, 76)),
 			static_cast<int>(ReadFloat(data, count, 77)),
-			static_cast<int>(ReadFloat(data, count, 78)),
-			static_cast<int>(ReadFloat(data, count, 79)));
+			static_cast<int>(ReadFloat(data, count, 78)));
+		impl->viewports[1] = glm::ivec4(
+			static_cast<int>(ReadFloat(data, count, 79)),
+			static_cast<int>(ReadFloat(data, count, 80)),
+			static_cast<int>(ReadFloat(data, count, 81)),
+			static_cast<int>(ReadFloat(data, count, 82)));
 	}
 
 }
