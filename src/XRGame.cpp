@@ -59,7 +59,14 @@ extern "C" {
 	}
 
 	EMSCRIPTEN_KEEPALIVE void FE_WebXR_RequestSession() {
-		if (g_webXRRGame) g_webXRRGame->GetOpenXR().RequestSession();
+		if (g_webXRRGame) {
+			g_webXRRGame->GetOpenXR().RequestSession();
+		} else {
+			// Fallback: trigger the browser XR prompt directly if the engine
+			// instance is not registered yet. Session callbacks still require the
+			// XRGame instance, but this avoids a silent no-op on button press.
+			FE_WebXR_Js_RequestSession();
+		}
 	}
 
 	EMSCRIPTEN_KEEPALIVE void FE_ToggleImGui() {
