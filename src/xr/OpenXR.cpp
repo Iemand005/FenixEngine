@@ -326,8 +326,6 @@ namespace fe {
 			SuggestProfileBindings("/interaction_profiles/khr/simple_controller", {
 				{leftTriggerAction, Path("/user/hand/left/input/select/click")},
 				{rightTriggerAction, Path("/user/hand/right/input/select/click")},
-				{leftGripAction, Path("/user/hand/left/input/grab/click")},
-				{rightGripAction, Path("/user/hand/right/input/grab/click")},
 				{leftGripPoseAction, Path("/user/hand/left/input/grip/pose")},
 				{leftAimPoseAction, Path("/user/hand/left/input/aim/pose")},
 				{rightGripPoseAction, Path("/user/hand/right/input/grip/pose")},
