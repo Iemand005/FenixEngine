@@ -354,6 +354,10 @@ namespace fe {
 				{rightHapticAction, Path("/user/hand/right/output/haptic")},
 			});
 
+			// Vendor Touch profiles are suggested independently and failures are harmless.
+			suggestThumbstickProfile("/interaction_profiles/facebook/touch_controller_pro", true, true);
+			suggestThumbstickProfile("/interaction_profiles/meta/touch_controller_plus", true, true);
+
 			XrSessionActionSetsAttachInfo attachInfo{XR_TYPE_SESSION_ACTION_SETS_ATTACH_INFO};
 			attachInfo.actionSets = &actionSet;
 			attachInfo.countActionSets = 1;

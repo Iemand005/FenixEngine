@@ -1172,6 +1172,7 @@ VkPipeline VulkanDevice::GetGraphicsPipeline(VertexFormat format, bool transpare
 			? reinterpret_cast<VkImage>(nativeImage)
 			: GetColorAttachmentImage(nativeImage);
 		VkFormat fmt = colorFormat != 0 ? static_cast<VkFormat>(depthFormat) : swapChainImageFormat_;
+		fe::Log("Vulkan XR framebuffer format: OpenXR=%llu, VkFormat=%d", static_cast<unsigned long long>(colorFormat), static_cast<int>(fmt));
 
 		VkImageViewCreateInfo viewInfo{};
 		viewInfo.sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO;
