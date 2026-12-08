@@ -567,21 +567,36 @@ void XRGame::RedrawVR() {
 	PollActionsAndUpdateMovement();
 
 	// The emscripten main loop is paused while a WebXR session is active, so the
-	// normal per-frame game step (Step() -> input, movement, chunks, scene
-	// objects, hand models, camera) does not run. Run it once here each XR
-	// frame so everything stays alive automatically for every game, then render
+	// normal per-frame game step does not run. Run the engine-level update here
+	// each XR frame so XR thumbstick movement is applied to the player position
+	// and scene objects are refreshed automatically for every game, then render
 	// the XR eyes below.
 	this->fpsCounter.update();
-	this->Step();
+	this->Update();
+
+	const glm::quat yaw = glm::angleAxis(playerYaw, glm::vec3(0.0f, 1.0f, 0.0f));
+	const glm::vec3 playerPosition = player ? player->state.position : glm::vec3(0.0f);
+	const glm::vec3 worldOrigin = playerPosition + positionOffset;
+
+	// Keep the camera's public state in sync with the XR head pose.
+	// updateView() sets the view matrix but does not touch the front/up/position
+	// members, which game code (e.g. movement) reads directly.
+	// Use the head (left eye) pose as the camera basis; both eyes share the same
+	// orientation, so views[0] is sufficient.
+	if (!views.empty()) {
+		const glm::vec3 headPos = worldOrigin + yaw * views[0].position;
+		const glm::quat headRot = yaw * views[0].orientation;
+		camera->position = headPos;
+		camera->front = headRot * glm::vec3(0.0f, 0.0f, -1.0f);
+		camera->up = headRot * glm::vec3(0.0f, 1.0f, 0.0f);
+	}
+
+	this->UpdateXR(scene->GetDeltaTime());
 
 	if (shader) {
 		shader->Use();
 		UploadLights(shader.get(), scene.get());
 	}
-
-	const glm::quat yaw = glm::angleAxis(playerYaw, glm::vec3(0.0f, 1.0f, 0.0f));
-	const glm::vec3 playerPosition = player ? player->state.position : glm::vec3(0.0f);
-	const glm::vec3 worldOrigin = playerPosition + positionOffset;
 
 	for (uint32_t eye = 0; eye < views.size(); ++eye) {
 		const auto& view = views[eye];

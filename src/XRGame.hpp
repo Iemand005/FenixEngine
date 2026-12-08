@@ -105,6 +105,15 @@ namespace fe {
 
 		void PollActionsAndUpdateMovement();
 
+		// Runs once per XR frame while a WebXR session is active. The emscripten
+		// main loop is paused during XR, so the game's per-frame Step() (which
+		// processes desktop input, updates chunks/terrain, hand models, etc.) does
+		// not run. XRGame::RedrawVR() already runs the engine-level Update()
+		// (scene + physics + XR thumbstick movement) automatically for every game;
+		// override this hook in a derived game to also run game-specific per-frame
+		// logic such as chunk generation or XR hand/model updates.
+		virtual void UpdateXR(float dt) {}
+
 #ifdef FE_INCLUDE_WEBXR
 		void HandleWebXRSupportResult(bool supported);
 		void HandleWebXRSessionStarted(uint32_t width, uint32_t height);
