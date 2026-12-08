@@ -85,20 +85,11 @@ public:
 	void MakeCurrentGLContext() const override;
 	void UnbindGLContext() const override;
 
-
-// struct SDL_Window;
-// enum SDL_Scancode;
 	bool IsKeyDown(SDL_Scancode key);
 
-		void GetMousePosition(double *x, double *y);
-
-	// union SDL_Event;
+	void GetMousePosition(double *x, double *y);
 
 	bool PollSDLEvent(SDL_Event* event, bool getKeyboardState = true);
-	
-
-	// struct SDL_Window;
-	// struct SDL_GLContext;
 
 	SDL_Window* GetWindow() const;
 
