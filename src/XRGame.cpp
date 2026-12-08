@@ -365,7 +365,7 @@ void XRGame::PollActionsAndUpdateMovement() {
 
 	const float moveDeadzone = 0.1f;
 	if (fabsf(input.moveInput.x) > moveDeadzone || fabsf(input.moveInput.y) > moveDeadzone) {
-		glm::vec3 forward = viewOrientation * glm::vec3(0.0f, 0.0f, 1.0f);
+		glm::vec3 forward = viewOrientation * glm::vec3(0.0f, 0.0f, -1.0f);
 		glm::vec3 right = viewOrientation * glm::vec3(1.0f, 0.0f, 0.0f);
 		
 		forward.y = 0.0f;
