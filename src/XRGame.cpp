@@ -586,7 +586,7 @@ void XRGame::RedrawVR() {
 	if (!views.empty()) {
 		const glm::vec3 headPos = worldOrigin + yaw * views[0].position;
 		const glm::quat headRot = yaw * views[0].orientation;
-		camera->position = headPos;
+		camera->setPosition(headPos);
 		camera->front = headRot * glm::vec3(0.0f, 0.0f, -1.0f);
 		camera->up = headRot * glm::vec3(0.0f, 1.0f, 0.0f);
 	}
