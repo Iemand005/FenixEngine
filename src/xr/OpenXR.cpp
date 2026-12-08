@@ -744,6 +744,16 @@ namespace fe {
 		sessionInfo.systemId = impl->systemId;
 #ifdef XR_USE_GRAPHICS_API_VULKAN
 		XrGraphicsBindingVulkanKHR vulkanBinding{XR_TYPE_GRAPHICS_BINDING_VULKAN_KHR};
+#endif
+#ifdef _WIN32
+		XrGraphicsBindingOpenGLWin32KHR win32Binding{XR_TYPE_GRAPHICS_BINDING_OPENGL_WIN32_KHR};
+#elif defined(__ANDROID__)
+		XrGraphicsBindingOpenGLESAndroidKHR androidBinding{XR_TYPE_GRAPHICS_BINDING_OPENGL_ES_ANDROID_KHR};
+#elif defined(__linux__)
+		XrGraphicsBindingOpenGLWaylandKHR waylandBinding{XR_TYPE_GRAPHICS_BINDING_OPENGL_WAYLAND_KHR};
+		XrGraphicsBindingOpenGLXlibKHR xlibBinding{XR_TYPE_GRAPHICS_BINDING_OPENGL_XLIB_KHR};
+#endif
+#ifdef XR_USE_GRAPHICS_API_VULKAN
 		if (binding.useVulkan) {
 			vulkanBinding.instance = reinterpret_cast<VkInstance>(binding.instance);
 			vulkanBinding.physicalDevice = reinterpret_cast<VkPhysicalDevice>(binding.physicalDevice);
@@ -776,23 +786,19 @@ namespace fe {
 #endif
 		{
 #ifdef _WIN32
-			XrGraphicsBindingOpenGLWin32KHR win32Binding{XR_TYPE_GRAPHICS_BINDING_OPENGL_WIN32_KHR};
 			win32Binding.hDC = static_cast<HDC>(binding.display);
 			win32Binding.hGLRC = static_cast<HGLRC>(binding.context);
 			sessionInfo.next = &win32Binding;
 #elif defined(__ANDROID__)
-			XrGraphicsBindingOpenGLESAndroidKHR androidBinding{XR_TYPE_GRAPHICS_BINDING_OPENGL_ES_ANDROID_KHR};
 			androidBinding.display = static_cast<EGLDisplay>(binding.display);
 			androidBinding.config = static_cast<EGLConfig>(binding.config);
 			androidBinding.context = static_cast<EGLContext>(binding.context);
 			sessionInfo.next = &androidBinding;
 #elif defined(__linux__)
 			if (binding.windowSystem == GraphicsBinding::WindowSystem::Wayland) {
-				XrGraphicsBindingOpenGLWaylandKHR waylandBinding{XR_TYPE_GRAPHICS_BINDING_OPENGL_WAYLAND_KHR};
 				waylandBinding.display = static_cast<wl_display*>(binding.display);
 				sessionInfo.next = &waylandBinding;
 			} else {
-				XrGraphicsBindingOpenGLXlibKHR xlibBinding{XR_TYPE_GRAPHICS_BINDING_OPENGL_XLIB_KHR};
 				xlibBinding.xDisplay = static_cast<Display*>(binding.display);
 				xlibBinding.glxDrawable = static_cast<GLXDrawable>(binding.drawable);
 				xlibBinding.visualid = static_cast<VisualID>(binding.visualId);
