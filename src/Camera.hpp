@@ -43,12 +43,16 @@ private:
 		SetAspect((float)wdith / (float)height);
 	}
 
+	void setPosition(const glm::vec3& pos) {
+		SetPos(pos);
+	}
+
 	void SetPos(const glm::vec3& pos) {
 		if (pos == this->position) return;
 		this->position = pos;
 		viewMatrix = glm::lookAt(position, position + front, up);
 	}
-
+	
 	void LookAt(const glm::vec3& target) {
 		glm::vec3 direction = glm::normalize(target - position);
 		this->pitch = glm::degrees(asin(direction.y));
