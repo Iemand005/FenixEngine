@@ -565,9 +565,18 @@ void XRGame::RedrawVR() {
 
 	for (uint32_t eye = 0; eye < views.size(); ++eye) {
 		const auto& view = views[eye];
+#ifdef FE_INCLUDE_WEBXR
+		const glm::ivec4 viewport = impl->input.GetViewport(eye);
+		if (viewport.z <= 0 || viewport.w <= 0)
+			continue;
+#endif
 		const glm::vec3 worldEyePosition = worldOrigin + yaw * view.position;
 		const glm::quat worldEyeOrientation = yaw * view.orientation;
-		camera->update(worldEyePosition, worldEyeOrientation, view.fov);
+		camera->updateView(worldEyePosition, worldEyeOrientation);
+		if (view.hasProjectionMatrix)
+			camera->setProjectionMatrix(view.projectionMatrix);
+		else
+			camera->updateProjection(view.fov);
 
 		renderDevice->BeginVRFrame();
 #ifdef FE_HAS_VULKAN
@@ -584,7 +593,6 @@ void XRGame::RedrawVR() {
 		}
 
 #ifdef FE_INCLUDE_WEBXR
-		const glm::ivec4 viewport = impl->input.GetViewport(eye);
 		renderDevice->BeginWebXRFrame(static_cast<uint32_t>(viewport.x),
 			static_cast<uint32_t>(viewport.y), static_cast<uint32_t>(viewport.z),
 			static_cast<uint32_t>(viewport.w));

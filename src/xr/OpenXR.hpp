@@ -176,6 +176,8 @@ namespace fe {
 			glm::vec3 position{0.0f};
 			glm::quat orientation{1.0f, 0.0f, 0.0f, 0.0f};
 			glm::vec4 fov{0.0f};
+			glm::mat4 projectionMatrix{1.0f};
+			bool hasProjectionMatrix = false;
 		};
 
 		struct VulkanRequirements {

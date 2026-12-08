@@ -83,6 +83,8 @@ private:
 		projectionMatrix = glm::frustum(fov.x, fov.y, fov.z, fov.w, nearDist, farDist);
 	}
 
+	void setProjectionMatrix(const glm::mat4& projection) { projectionMatrix = projection; }
+
 	float GetFOV() const { return fov; }
 
 	void SetFOV(float newFov) {

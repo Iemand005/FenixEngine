@@ -32,6 +32,15 @@ namespace {
 		return glm::vec4(data[base], data[base + 1], data[base + 2], data[base + 3]);
 	}
 
+	glm::mat4 ReadMat4(const float* data, int count, int base) {
+		if (base + 15 >= count) return glm::mat4(1.0f);
+		glm::mat4 matrix(1.0f);
+		for (int column = 0; column < 4; ++column)
+			for (int row = 0; row < 4; ++row)
+				matrix[column][row] = data[base + column * 4 + row];
+		return matrix;
+	}
+
 	float ReadFloat(const float* data, int count, int index) {
 		return index >= 0 && index < count ? data[index] : 0.0f;
 	}
@@ -62,7 +71,7 @@ namespace {
 	}
 
 	bool IsValidViewport(const glm::ivec4& viewport, uint32_t width, uint32_t height) {
-		return viewport.x >= 0 && viewport.y >= 0 && viewport.z > 0 && viewport.w > 0 &&
+		return viewport.x >= 0 && viewport.y >= 0 && viewport.z >= 0 && viewport.w >= 0 &&
 			static_cast<uint64_t>(viewport.x) + static_cast<uint64_t>(viewport.z) <= width &&
 			static_cast<uint64_t>(viewport.y) + static_cast<uint64_t>(viewport.w) <= height;
 	}
@@ -255,7 +264,8 @@ namespace fe {
 		if (!data || count < 80) return;
 
 		const int viewCount = static_cast<int>(data[0]) == 1 ? 1 : 2;
-		const int trailingDataOffset = count >= 83 ? 3 : 0;
+		const bool hasProjectionMatrices = count >= 104;
+		const int trailingDataOffset = hasProjectionMatrices ? 24 : count >= 83 ? 3 : 0;
 		impl->width = static_cast<uint32_t>(data[1]);
 		impl->height = static_cast<uint32_t>(data[2]);
 		impl->views.clear();
@@ -266,21 +276,39 @@ namespace fe {
 		head.orientation = ReadQuat(data, count, 6);
 		(void)head;
 
-		const glm::vec4 rawLeftFov = ReadFov(data, count, 17);
-		const glm::vec4 leftFov = MakeSafeFov(rawLeftFov);
-		if (!IsValidFov(rawLeftFov) && !impl->invalidFovWarningIssued) {
-			impl->invalidFovWarningIssued = true;
-			fe::LogWarning("WebXR returned a non-finite, inverted, or near-180-degree eye FOV; using a safe fallback angle");
-		}
-		impl->views.push_back({ReadVec3(data, count, 10), ReadQuat(data, count, 13), leftFov});
-		if (viewCount > 1) {
-			const glm::vec4 rawRightFov = trailingDataOffset ? ReadFov(data, count, 31) : leftFov;
-			if (!IsValidFov(rawRightFov) && !impl->invalidFovWarningIssued) {
+		View leftView;
+		leftView.position = ReadVec3(data, count, 10);
+		leftView.orientation = ReadQuat(data, count, 13);
+		if (hasProjectionMatrices) {
+			leftView.projectionMatrix = ReadMat4(data, count, 17);
+			leftView.hasProjectionMatrix = true;
+		} else {
+			const glm::vec4 rawLeftFov = ReadFov(data, count, 17);
+			leftView.fov = MakeSafeFov(rawLeftFov);
+			if (!IsValidFov(rawLeftFov) && !impl->invalidFovWarningIssued) {
 				impl->invalidFovWarningIssued = true;
-				fe::LogWarning("WebXR returned a non-finite, inverted, or near-180-degree right-eye FOV; using a safe fallback angle");
+				fe::LogWarning("WebXR returned a non-finite, inverted, or near-180-degree eye FOV; using a safe fallback angle");
 			}
-			impl->views.push_back({ReadVec3(data, count, 24), ReadQuat(data, count, 27),
-				trailingDataOffset ? MakeSafeFov(rawRightFov) : leftFov});
+		}
+		impl->views.push_back(leftView);
+		if (viewCount > 1) {
+			View rightView;
+			if (hasProjectionMatrices) {
+				rightView.position = ReadVec3(data, count, 33);
+				rightView.orientation = ReadQuat(data, count, 36);
+				rightView.projectionMatrix = ReadMat4(data, count, 40);
+				rightView.hasProjectionMatrix = true;
+			} else {
+				rightView.position = ReadVec3(data, count, 24);
+				rightView.orientation = ReadQuat(data, count, 27);
+				const glm::vec4 rawRightFov = trailingDataOffset ? ReadFov(data, count, 31) : leftView.fov;
+				if (!IsValidFov(rawRightFov) && !impl->invalidFovWarningIssued) {
+					impl->invalidFovWarningIssued = true;
+					fe::LogWarning("WebXR returned a non-finite, inverted, or near-180-degree right-eye FOV; using a safe fallback angle");
+				}
+				rightView.fov = trailingDataOffset ? MakeSafeFov(rawRightFov) : leftView.fov;
+			}
+			impl->views.push_back(rightView);
 		}
 
 		InputState& input = impl->input;
@@ -331,19 +359,10 @@ namespace fe {
 		if (!validLeftViewport || !validRightViewport) {
 			if (!impl->invalidViewportWarningIssued) {
 				impl->invalidViewportWarningIssued = true;
-				fe::LogWarning("WebXR returned an invalid eye viewport; using a full-frame or side-by-side fallback");
+				fe::LogWarning("WebXR returned an out-of-range eye viewport; skipping that eye");
 			}
-			if (viewCount == 1) {
-				impl->viewports[0] = glm::ivec4(0, 0,
-					static_cast<int>(impl->width), static_cast<int>(impl->height));
-				impl->viewports[1] = impl->viewports[0];
-			} else if (impl->width >= 2 && impl->height > 0) {
-				const uint32_t leftWidth = impl->width / 2;
-				impl->viewports[0] = glm::ivec4(0, 0,
-					static_cast<int>(leftWidth), static_cast<int>(impl->height));
-				impl->viewports[1] = glm::ivec4(static_cast<int>(leftWidth), 0,
-					static_cast<int>(impl->width - leftWidth), static_cast<int>(impl->height));
-			}
+			if (!validLeftViewport) impl->viewports[0] = glm::ivec4(0);
+			if (viewCount > 1 && !validRightViewport) impl->viewports[1] = glm::ivec4(0);
 		}
 	}
 
