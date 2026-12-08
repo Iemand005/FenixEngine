@@ -233,7 +233,7 @@ namespace fe {
 
 		impl->views.push_back({ReadVec3(data, count, 10), ReadQuat(data, count, 13), ReadFov(data, count, 17)});
 		if (viewCount > 1)
-			impl->views.push_back({ReadVec3(data, count, 21), ReadQuat(data, count, 24), ReadFov(data, count, 28)});
+			impl->views.push_back({ReadVec3(data, count, 24), ReadQuat(data, count, 27), ReadFov(data, count, 31)});
 
 		InputState& input = impl->input;
 		input.headPosition = head.position;
