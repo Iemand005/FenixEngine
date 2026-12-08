@@ -33,6 +33,15 @@ using namespace fe;
 #ifdef FE_INCLUDE_WEBXR
 namespace {
 	XRGame* g_webXRRGame = nullptr;
+
+// Some WebXR runtimes report the head/controller pose with +X as the forward
+// direction (matching the engine's yaw/pitch camera path), while the quaternion
+// camera path used for XR rendering (updateView(quat)) treats -Z as forward.
+// Rotate -90 deg around Y so XR forward aligns with the engine camera. Flip the
+// sign here if your WebXR runtime reports a different forward axis.
+glm::quat WebXrOrientationToEngine(const glm::quat& xrOrientation) {
+	return xrOrientation * glm::angleAxis(glm::radians(-90.0f), glm::vec3(0.0f, 1.0f, 0.0f));
+}
 }
 
 extern "C" {
@@ -361,11 +370,17 @@ void XRGame::PollActionsAndUpdateMovement() {
 	glm::quat yawQ = glm::angleAxis(playerYaw, glm::vec3(0.0f, 1.0f, 0.0f));
 	const XRDevice::InputState input = impl->input.GetWorldInputState(playerPosition + positionOffset, yawQ);
 
-	glm::quat viewOrientation = input.headOrientation;
+#ifdef FE_INCLUDE_WEBXR
+		glm::quat viewOrientation = WebXrOrientationToEngine(input.headOrientation);
+#else
+		glm::quat viewOrientation = input.headOrientation;
+#endif
 
 	const float moveDeadzone = 0.1f;
 	if (fabsf(input.moveInput.x) > moveDeadzone || fabsf(input.moveInput.y) > moveDeadzone) {
-		glm::vec3 forward = viewOrientation * glm::vec3(0.0f, 0.0f, 1.0f);
+		// Camera front is -Z in the engine quaternion convention, so movement must
+		// use -Z too, otherwise forward/backward is flipped relative to the view.
+		glm::vec3 forward = viewOrientation * glm::vec3(0.0f, 0.0f, -1.0f);
 		glm::vec3 right = viewOrientation * glm::vec3(1.0f, 0.0f, 0.0f);
 		
 		forward.y = 0.0f;
@@ -585,7 +600,11 @@ void XRGame::RedrawVR() {
 	// orientation, so views[0] is sufficient.
 	if (!views.empty()) {
 		const glm::vec3 headPos = worldOrigin + yaw * views[0].position;
+#ifdef FE_INCLUDE_WEBXR
+		const glm::quat headRot = WebXrOrientationToEngine(yaw * views[0].orientation);
+#else
 		const glm::quat headRot = yaw * views[0].orientation;
+#endif
 		camera->setPosition(headPos);
 		camera->front = headRot * glm::vec3(0.0f, 0.0f, -1.0f);
 		camera->up = headRot * glm::vec3(0.0f, 1.0f, 0.0f);
@@ -606,7 +625,11 @@ void XRGame::RedrawVR() {
 			continue;
 #endif
 		const glm::vec3 worldEyePosition = worldOrigin + yaw * view.position;
+#ifdef FE_INCLUDE_WEBXR
+		const glm::quat worldEyeOrientation = WebXrOrientationToEngine(yaw * view.orientation);
+#else
 		const glm::quat worldEyeOrientation = yaw * view.orientation;
+#endif
 		camera->updateView(worldEyePosition, worldEyeOrientation);
 		if (view.hasProjectionMatrix)
 			camera->setProjectionMatrix(view.projectionMatrix);
