@@ -40,9 +40,9 @@ using namespace fe;
 static void EmscriptenLoopWrapper(void* arg) {
     auto* engine = static_cast<Renderer*>(arg);
     
-    if (engine->ShouldClose()) {
+    if (engine->getWindow()->ShouldClose()) {
         emscripten_cancel_main_loop();
-        engine->Destroy();
+        engine->destroy();
         return;
     }
     
