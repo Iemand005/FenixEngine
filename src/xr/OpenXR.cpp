@@ -224,10 +224,15 @@ namespace fe {
 			suggestedBindings.suggestedBindings = bindings.data();
 			suggestedBindings.countSuggestedBindings = static_cast<uint32_t>(bindings.size());
 			const XrResult result = xrSuggestInteractionProfileBindings(instance, &suggestedBindings);
-			if (XR_FAILED(result))
-				impl_unsupported_profile_hint(profilePath, result);
-			else
+			if (XR_FAILED(result)) {
+				char resultText[XR_MAX_RESULT_STRING_SIZE] = {};
+				if (XR_SUCCEEDED(xrResultToString(instance, result, resultText)))
+					fe::LogWarning("OpenXR did not accept interaction profile '%s': %s", profilePath, resultText);
+				else
+					fe::LogWarning("OpenXR did not accept interaction profile '%s': %d", profilePath, static_cast<int>(result));
+			} else {
 				Log("OpenXR suggested interaction bindings: " + std::string(profilePath));
+			}
 		}
 
 		void ApplyPendingHaptics() {
@@ -368,6 +373,10 @@ namespace fe {
 			};
 
 			createActionSpace(leftGripPoseAction, &gripPoseSpace[0]);
+			createActionSpace(leftAimPoseAction, &aimPoseSpace[0]);
+			createActionSpace(rightGripPoseAction, &gripPoseSpace[1]);
+			createActionSpace(rightAimPoseAction, &aimPoseSpace[1]);
+		}
 
 		bool ReadButton(XrAction action) {
 			if (action == XR_NULL_HANDLE)
@@ -1012,11 +1021,6 @@ namespace fe {
 					}
 				}
 			}
-		}
-#endif
-		if (!selectedFormat) {
-			for (int64_t format : formats) {
-				if (format == preferredFormat) {
 					chosenFormat = format;
 					selectedFormat = true;
 					break;
