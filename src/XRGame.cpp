@@ -277,32 +277,31 @@ void XRGame::initOpenXR() {
 			binding.display = window->GetWaylandDisplay();
 		} else if (videoDriver && SDL_strcmp(videoDriver, "x11") == 0) {
 			binding.windowSystem = OpenXR::GraphicsBinding::WindowSystem::X11;
-			Display* display = static_cast<Display*>(window->GetX11Display());
+			Display* display = glXGetCurrentDisplay();
+			if (!display)
+				display = static_cast<Display*>(window->GetX11Display());
 			GLXContext context = glXGetCurrentContext();
-			int framebufferConfigId = 0;
-			glXQueryContext(display, context, GLX_FBCONFIG_ID, &framebufferConfigId);
-			int attributes[] = {GLX_FBCONFIG_ID, framebufferConfigId, None};
-			int configCount = 0;
-			GLXFBConfig* configs = glXChooseFBConfig(display, DefaultScreen(display), attributes, &configCount);
-			if (!configs || configCount == 0) {
-				fe::LogWarning("Failed to find the OpenGL framebuffer config for OpenXR");
+			GLXDrawable drawable = glXGetCurrentDrawable();
+			if (display && context && drawable) {
+				binding.windowSystem = OpenXR::GraphicsBinding::WindowSystem::X11;
+				binding.display = display;
+				binding.context = context;
+				binding.drawable = static_cast<uintptr_t>(drawable);
+				fe::LogWarning("SDL reported unsupported video driver '%s'; using X11 GLX fallback", videoDriver ? videoDriver : "(null)");
+			} else {
+				fe::LogWarning("Unsupported SDL video driver for OpenXR: %s", videoDriver ? videoDriver : "(null)");
 				return;
 			}
-			GLXFBConfig framebufferConfig = configs[0];
-			XFree(configs);
-			int visualId = 0;
-			glXGetFBConfigAttrib(display, framebufferConfig, GLX_VISUAL_ID, &visualId);
-			binding.display = display;
-			binding.context = context;
-			binding.drawable = static_cast<uintptr_t>(window->GetGLXDrawable());
-			binding.framebufferConfig = reinterpret_cast<uintptr_t>(framebufferConfig);
-			binding.visualId = static_cast<uintptr_t>(visualId);
 		} else {
 			fe::LogWarning("Unsupported SDL video driver for OpenXR");
 			return;
 		}
 #endif
 	}
+
+	fe::Log("OpenXR graphics binding: Vulkan=%d, windowSystem=%d, display=%p, context=%p, drawable=%llu",
+		binding.useVulkan ? 1 : 0, static_cast<int>(binding.windowSystem), binding.display,
+		binding.context, static_cast<unsigned long long>(binding.drawable));
 
 	if (!impl->input.Initialize(binding))
 		fe::LogWarning("OpenXR initialization failed");
