@@ -35,6 +35,10 @@
 #define XR_USE_PLATFORM_XLIB
 #define XR_USE_GRAPHICS_API_OPENGL
 #define XR_USE_GRAPHICS_API_VULKAN
+#include <X11/Xlib.h>
+typedef struct __GLXFBConfigRec* GLXFBConfig;
+typedef XID GLXDrawable;
+typedef struct __GLXcontextRec* GLXContext;
 #endif
 
 #if defined(XR_USE_GRAPHICS_API_VULKAN)

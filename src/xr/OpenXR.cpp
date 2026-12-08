@@ -185,7 +185,12 @@ namespace fe {
 
 		bool CheckResult(XrResult result, const char* operation) const {
 			if (XR_FAILED(result)) {
-				fe::LogWarning("OpenXR %s failed: %d", operation, static_cast<int>(result));
+				char resultText[XR_MAX_RESULT_STRING_SIZE] = {};
+				if (instance != XR_NULL_HANDLE && XR_SUCCEEDED(xrResultToString(instance, result, resultText))) {
+					fe::LogWarning("OpenXR %s failed: %d (%s)", operation, static_cast<int>(result), resultText);
+				} else {
+					fe::LogWarning("OpenXR %s failed: %d", operation, static_cast<int>(result));
+				}
 				return false;
 			}
 			return true;
@@ -218,7 +223,16 @@ namespace fe {
 			suggestedBindings.interactionProfile = profilePathHandle;
 			suggestedBindings.suggestedBindings = bindings.data();
 			suggestedBindings.countSuggestedBindings = static_cast<uint32_t>(bindings.size());
-			CheckResult(xrSuggestInteractionProfileBindings(instance, &suggestedBindings), "xrSuggestInteractionProfileBindings");
+			const XrResult result = xrSuggestInteractionProfileBindings(instance, &suggestedBindings);
+			if (XR_FAILED(result)) {
+				char resultText[XR_MAX_RESULT_STRING_SIZE] = {};
+				if (XR_SUCCEEDED(xrResultToString(instance, result, resultText)))
+					fe::LogWarning("OpenXR did not accept interaction profile '%s': %s", profilePath, resultText);
+				else
+					fe::LogWarning("OpenXR did not accept interaction profile '%s': %d", profilePath, static_cast<int>(result));
+			} else {
+				Log("OpenXR suggested interaction bindings: " + std::string(profilePath));
+			}
 		}
 
 		void ApplyPendingHaptics() {
@@ -305,12 +319,25 @@ namespace fe {
 				SuggestProfileBindings(profile, bindings);
 			};
 
+			// Core Oculus and Khronos profiles remain useful fallbacks. Vendor-
+			// specific profiles are omitted unless their required OpenXR extension
+			// is enabled by this implementation.
 			suggestThumbstickProfile("/interaction_profiles/oculus/touch_controller", true, true);
+			SuggestProfileBindings("/interaction_profiles/khr/simple_controller", {
+				{leftTriggerAction, Path("/user/hand/left/input/select/click")},
+				{rightTriggerAction, Path("/user/hand/right/input/select/click")},
+				{leftGripPoseAction, Path("/user/hand/left/input/grip/pose")},
+				{leftAimPoseAction, Path("/user/hand/left/input/aim/pose")},
+				{rightGripPoseAction, Path("/user/hand/right/input/grip/pose")},
+				{rightAimPoseAction, Path("/user/hand/right/input/aim/pose")},
+				{leftHapticAction, Path("/user/hand/left/output/haptic")},
+				{rightHapticAction, Path("/user/hand/right/output/haptic")},
+			});
+
+			// These profiles do not require vendor-specific extensions.
 			suggestThumbstickProfile("/interaction_profiles/microsoft/motion_controller", false, false);
 			// Index maps its face buttons to a/b, so only triggers are bound there.
 			suggestThumbstickProfile("/interaction_profiles/valve/index_controller", true, false);
-			suggestThumbstickProfile("/interaction_profiles/bytedance/pico_touch_controller", true, true);
-			suggestThumbstickProfile("/interaction_profiles/meta/touch_pro_controller", true, true);
 
 			SuggestProfileBindings("/interaction_profiles/htc/vive_controller", {
 				{moveAction, Path("/user/hand/left/input/trackpad")},
@@ -326,6 +353,10 @@ namespace fe {
 				{leftHapticAction, Path("/user/hand/left/output/haptic")},
 				{rightHapticAction, Path("/user/hand/right/output/haptic")},
 			});
+
+			// Vendor Touch profiles are suggested independently and failures are harmless.
+			suggestThumbstickProfile("/interaction_profiles/facebook/touch_controller_pro", true, true);
+			suggestThumbstickProfile("/interaction_profiles/meta/touch_controller_plus", true, true);
 
 			XrSessionActionSetsAttachInfo attachInfo{XR_TYPE_SESSION_ACTION_SETS_ATTACH_INFO};
 			attachInfo.actionSets = &actionSet;
@@ -739,6 +770,16 @@ namespace fe {
 		sessionInfo.systemId = impl->systemId;
 #ifdef XR_USE_GRAPHICS_API_VULKAN
 		XrGraphicsBindingVulkanKHR vulkanBinding{XR_TYPE_GRAPHICS_BINDING_VULKAN_KHR};
+#endif
+#ifdef _WIN32
+		XrGraphicsBindingOpenGLWin32KHR win32Binding{XR_TYPE_GRAPHICS_BINDING_OPENGL_WIN32_KHR};
+#elif defined(__ANDROID__)
+		XrGraphicsBindingOpenGLESAndroidKHR androidBinding{XR_TYPE_GRAPHICS_BINDING_OPENGL_ES_ANDROID_KHR};
+#elif defined(__linux__)
+		XrGraphicsBindingOpenGLWaylandKHR waylandBinding{XR_TYPE_GRAPHICS_BINDING_OPENGL_WAYLAND_KHR};
+		XrGraphicsBindingOpenGLXlibKHR xlibBinding{XR_TYPE_GRAPHICS_BINDING_OPENGL_XLIB_KHR};
+#endif
+#ifdef XR_USE_GRAPHICS_API_VULKAN
 		if (binding.useVulkan) {
 			vulkanBinding.instance = reinterpret_cast<VkInstance>(binding.instance);
 			vulkanBinding.physicalDevice = reinterpret_cast<VkPhysicalDevice>(binding.physicalDevice);
@@ -771,23 +812,19 @@ namespace fe {
 #endif
 		{
 #ifdef _WIN32
-			XrGraphicsBindingOpenGLWin32KHR win32Binding{XR_TYPE_GRAPHICS_BINDING_OPENGL_WIN32_KHR};
 			win32Binding.hDC = static_cast<HDC>(binding.display);
 			win32Binding.hGLRC = static_cast<HGLRC>(binding.context);
 			sessionInfo.next = &win32Binding;
 #elif defined(__ANDROID__)
-			XrGraphicsBindingOpenGLESAndroidKHR androidBinding{XR_TYPE_GRAPHICS_BINDING_OPENGL_ES_ANDROID_KHR};
 			androidBinding.display = static_cast<EGLDisplay>(binding.display);
 			androidBinding.config = static_cast<EGLConfig>(binding.config);
 			androidBinding.context = static_cast<EGLContext>(binding.context);
 			sessionInfo.next = &androidBinding;
 #elif defined(__linux__)
 			if (binding.windowSystem == GraphicsBinding::WindowSystem::Wayland) {
-				XrGraphicsBindingOpenGLWaylandKHR waylandBinding{XR_TYPE_GRAPHICS_BINDING_OPENGL_WAYLAND_KHR};
 				waylandBinding.display = static_cast<wl_display*>(binding.display);
 				sessionInfo.next = &waylandBinding;
 			} else {
-				XrGraphicsBindingOpenGLXlibKHR xlibBinding{XR_TYPE_GRAPHICS_BINDING_OPENGL_XLIB_KHR};
 				xlibBinding.xDisplay = static_cast<Display*>(binding.display);
 				xlibBinding.glxDrawable = static_cast<GLXDrawable>(binding.drawable);
 				xlibBinding.visualid = static_cast<VisualID>(binding.visualId);
@@ -968,12 +1005,22 @@ namespace fe {
 		bool selectedFormat = false;
 #if defined(XR_USE_GRAPHICS_API_VULKAN)
 		if (impl->useVulkan) {
-			for (VkFormat unormFormat : {VK_FORMAT_B8G8R8A8_UNORM, VK_FORMAT_R8G8B8A8_UNORM}) {
+			for (VkFormat srgbFormat : {VK_FORMAT_B8G8R8A8_SRGB, VK_FORMAT_R8G8B8A8_SRGB}) {
 				if (std::find(formats.begin(), formats.end(),
-						static_cast<int64_t>(unormFormat)) != formats.end()) {
-					chosenFormat = static_cast<int64_t>(unormFormat);
+						static_cast<int64_t>(srgbFormat)) != formats.end()) {
+					chosenFormat = static_cast<int64_t>(srgbFormat);
 					selectedFormat = true;
 					break;
+				}
+			}
+			if (!selectedFormat) {
+				for (VkFormat unormFormat : {VK_FORMAT_B8G8R8A8_UNORM, VK_FORMAT_R8G8B8A8_UNORM}) {
+					if (std::find(formats.begin(), formats.end(),
+							static_cast<int64_t>(unormFormat)) != formats.end()) {
+						chosenFormat = static_cast<int64_t>(unormFormat);
+						selectedFormat = true;
+						break;
+					}
 				}
 			}
 		}

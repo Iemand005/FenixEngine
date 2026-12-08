@@ -39,13 +39,13 @@ using namespace fe;
 
 static void EmscriptenLoopWrapper(void* arg) {
     auto* engine = static_cast<Renderer*>(arg);
-    
-    if (engine->getWindow()->ShouldClose()) {
+
+    if (engine->getWindow()->shouldClose()) {
         emscripten_cancel_main_loop();
         engine->destroy();
         return;
     }
-    
+
     engine->Step();
 }
 #endif
