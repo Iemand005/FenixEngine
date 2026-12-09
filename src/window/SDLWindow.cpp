@@ -54,7 +54,7 @@ constexpr wchar_t kSdlLivePumpProp[] = L"FenixSdlLivePumpHost";
 constexpr UINT_PTR kSdlLivePumpTimerId = 0x4645;
 
 struct SdlLivePumpHost {
-	fe::SDLWindow* window = nullptr;
+	SDLWindow* window = nullptr;
 	WNDPROC originalProc = nullptr;
 };
 
@@ -70,7 +70,7 @@ LRESULT CALLBACK SdlLivePumpWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
 	WNDPROC original = host->originalProc ? host->originalProc : DefWindowProcW;
 	LRESULT result = CallWindowProcW(original, hwnd, msg, wParam, lParam);
 
-	fe::SDLWindow* window = host->window;
+	SDLWindow* window = host->window;
 	if (!window) return result;
 
 	// SDL uses its own WM_ENTERSIZEMOVE timer (id == SDL_IterateMainCallbacks)
@@ -129,16 +129,16 @@ inline void CheckError(bool success = false) {
 //   return false;
 // }
 
-struct fe::SDLWindow::Impl {
+struct SDLWindow::Impl {
 	SDL_Window* window = nullptr;
 	SDL_GLContext gl_context = nullptr;
 
 	Uint64 lastLivePumpTick = 0;
 };	// Impl
 
-fe::SDLWindow::~SDLWindow() { Destroy(); }
+SDLWindow::~SDLWindow() { Destroy(); }
 
-fe::SDLWindow::SDLWindow(std::string title, int width, int height, bool hidden, bool fullscreen, WindowOptions options, bool useVulkan) : IWindow(width, height) {
+SDLWindow::SDLWindow(std::string title, int width, int height, bool hidden, bool fullscreen, WindowOptions options, bool useVulkan) : IWindow(width, height) {
 	std::cout << "Creating window with " << (useVulkan ? "Vulkan" : "OpenGL") << std::endl;
 
 	SDL_SetHint(SDL_HINT_JOYSTICK_DIRECTINPUT, "1");
@@ -222,7 +222,7 @@ fe::SDLWindow::SDLWindow(std::string title, int width, int height, bool hidden, 
 	keyboardState = SDL_GetKeyboardState(NULL);
 }
 
-fe::SDLWindow::SDLWindow(std::string title, int width, int height, bool hidden, bool fullscreen, WindowOptions options, bool useVulkan, SDL_GLContext sharedContext) : IWindow(width, height) {
+SDLWindow::SDLWindow(std::string title, int width, int height, bool hidden, bool fullscreen, WindowOptions options, bool useVulkan, SDL_GLContext sharedContext) : IWindow(width, height) {
 	impl = std::make_unique<Impl>();
 	CheckError(SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO | SDL_INIT_JOYSTICK));
 
@@ -301,39 +301,39 @@ fe::SDLWindow::SDLWindow(std::string title, int width, int height, bool hidden, 
 	keyboardState = SDL_GetKeyboardState(NULL);
 }
 
-void fe::SDLWindow::SwapBuffers() const {  // TOOD: this
+void SDLWindow::SwapBuffers() const {  // TOOD: this
 	// TODO: return if vulkan or weell do vulkan impl not gl
 	// if (true) return;
 	SDL_GL_SwapWindow(impl->window);
 }
 
-void fe::SDLWindow::SetSwapInterval(int interval) {
+void SDLWindow::SetSwapInterval(int interval) {
 	if (false) SDL_GL_SetSwapInterval(interval);
 	// else SDL_Vulkan_Get
 	// else SDL_Vulkan_Set
 }
 
-void fe::SDLWindow::SetMouseCapture(bool captureMouse) {
+void SDLWindow::SetMouseCapture(bool captureMouse) {
 	SDL_SetWindowMouseGrab(impl->window, captureMouse);
 	SDL_SetWindowRelativeMouseMode(impl->window, captureMouse);
 	capturingMouse = captureMouse;
 }
 
-void fe::SDLWindow::StartMouseCapture() {
+void SDLWindow::StartMouseCapture() {
 	SetMouseCapture(true);
 	SDL_HideCursor();
 }
 
-void fe::SDLWindow::StopMouseCapture() {
+void SDLWindow::StopMouseCapture() {
 	SetMouseCapture(false);
 	SDL_ShowCursor();
 }
 
-bool fe::SDLWindow::IsCapturingMouse() { return capturingMouse; }
+bool SDLWindow::IsCapturingMouse() { return capturingMouse; }
 
-void fe::SDLWindow::GetSize(int* w, int* h) { SDL_GetWindowSize(impl->window, w, h); }
+void SDLWindow::GetSize(int* w, int* h) { SDL_GetWindowSize(impl->window, w, h); }
 
-void fe::SDLWindow::OpenFileDialog(FileDialogCallback callback, const char* filterName, const char* filterPattern) {
+void SDLWindow::OpenFileDialog(FileDialogCallback callback, const char* filterName, const char* filterPattern) {
 #ifdef __EMSCRIPTEN__
 	auto* cb = new FileDialogCallback(std::move(callback));
 	char script[1024];
@@ -371,7 +371,7 @@ void fe::SDLWindow::OpenFileDialog(FileDialogCallback callback, const char* filt
 #endif
 }
 
-void SDLCALL fe::SDLWindow::OnFileDialogResult(void* userdata, const char* const* files, int filter) {
+void SDLCALL SDLWindow::OnFileDialogResult(void* userdata, const char* const* files, int filter) {
 	auto cb = static_cast<FileDialogCallback*>(userdata);
 	if (files && files[0]) {
 		(*cb)(files[0]);
@@ -384,7 +384,7 @@ extern "C" void emscripten_file_dialog_callback(intptr_t userdata, const char* p
 	char script[512];
 	snprintf(script, sizeof(script), "console.log('[FileDialog] C++ callback invoked with path:', UTF8ToString(%p));", path);
 	emscripten_run_script(script);
-	auto cb = reinterpret_cast<fe::IWindow::FileDialogCallback*>(userdata);
+	auto cb = reinterpret_cast<IWindow::FileDialogCallback*>(userdata);
 	if (cb && path) {
 		(*cb)(path);
 	}
@@ -392,7 +392,7 @@ extern "C" void emscripten_file_dialog_callback(intptr_t userdata, const char* p
 }
 #endif
 
-void fe::SDLWindow::Destroy() {
+void SDLWindow::Destroy() {
 	if (!impl) return;
 
 	if (impl->gl_context) {
@@ -431,7 +431,7 @@ void fe::SDLWindow::Destroy() {
 	SDL_Quit();
 }
 
-void fe::SDLWindow::EnableLiveResizePump() {
+void SDLWindow::EnableLiveResizePump() {
 #ifdef _WIN32
 	HWND hwnd = GetNativeWindow();
 	if (!hwnd) return;
@@ -444,7 +444,7 @@ void fe::SDLWindow::EnableLiveResizePump() {
 #endif
 }
 
-bool fe::SDLWindow::LiveResizePump() {
+bool SDLWindow::LiveResizePump() {
 #ifdef _WIN32
 	if (!impl || !impl->window) return false;
 
@@ -471,7 +471,7 @@ bool fe::SDLWindow::LiveResizePump() {
 	} catch (const std::exception& e) {
 		std::cerr << "[SDLWindow] Exception in live resize pump: " << e.what() << std::endl;
 	} catch (...) {
-		fe::LogError("[SDLWindow] Unknown exception in live resize pump");
+		LogError("[SDLWindow] Unknown exception in live resize pump");
 	}
 	return true;
 #else
@@ -479,13 +479,13 @@ bool fe::SDLWindow::LiveResizePump() {
 #endif
 }
 
-SDL_Window* fe::SDLWindow::GetWindow() const { return impl->window; }
+SDL_Window* SDLWindow::GetWindow() const { return impl->window; }
 
-SDL_GLContext fe::SDLWindow::GetSDLGLContext() const { return impl->gl_context; }
+SDL_GLContext SDLWindow::GetSDLGLContext() const { return impl->gl_context; }
 
-bool fe::SDLWindow::IsKeyDown(SDL_Scancode key) { return keyboardState[key]; }
+bool SDLWindow::IsKeyDown(SDL_Scancode key) { return keyboardState[key]; }
 
-bool fe::SDLWindow::PollSDLEvent(SDL_Event* event, bool getKeyboardState) {
+bool SDLWindow::PollSDLEvent(SDL_Event* event, bool getKeyboardState) {
 	if (getKeyboardState) keyboardState = SDL_GetKeyboardState(NULL);
 	if (!SDL_PollEvent(event)) return false;
 
@@ -520,14 +520,14 @@ bool fe::SDLWindow::PollSDLEvent(SDL_Event* event, bool getKeyboardState) {
 	return true;
 }
 
-void fe::SDLWindow::Resize(int w, int h) { SDL_SetWindowSize(this->impl->window, w, h); }
+void SDLWindow::Resize(int w, int h) { SDL_SetWindowSize(this->impl->window, w, h); }
 
-// void fe::SDLWindow::ActivateScreenSaverMode() {
+// void SDLWindow::ActivateScreenSaverMode() {
 //     SDL_GetMouseState(&startX, &startY);
 // 	_isScreensaving = true;
 // }
 
-void fe::SDLWindow::attachToNativeParent(void* parent) {
+void SDLWindow::attachToNativeParent(void* parent) {
 	if (!parent) return;
 
 	SDL_PropertiesID props = SDL_GetWindowProperties(GetWindow());
@@ -592,19 +592,19 @@ void fe::SDLWindow::attachToNativeParent(void* parent) {
 	Resize(w, h);
 }
 
-void fe::SDLWindow::Show() { SDL_ShowWindow(impl->window); }
+void SDLWindow::Show() { SDL_ShowWindow(impl->window); }
 
-void fe::SDLWindow::Hide() { SDL_HideWindow(impl->window); }
+void SDLWindow::Hide() { SDL_HideWindow(impl->window); }
 
-void fe::SDLWindow::Move(int x, int y) { SDL_SetWindowPosition(impl->window, x, y); }
+void SDLWindow::Move(int x, int y) { SDL_SetWindowPosition(impl->window, x, y); }
 
-void fe::SDLWindow::SetBordered(bool enabled) { SDL_SetWindowBordered(impl->window, enabled); }
+void SDLWindow::SetBordered(bool enabled) { SDL_SetWindowBordered(impl->window, enabled); }
 
-void fe::SDLWindow::SetFullscreen(bool enabled) {
+void SDLWindow::SetFullscreen(bool enabled) {
 	if (SDL_SetWindowFullscreen(impl->window, enabled)) isFullscreen = enabled;
 }
 
-void fe::SDLWindow::goBorderlessFullscreen() {
+void SDLWindow::goBorderlessFullscreen() {
 #ifdef _WIN32
 	int x = GetSystemMetrics(SM_XVIRTUALSCREEN);
 	int y = GetSystemMetrics(SM_YVIRTUALSCREEN);
@@ -640,13 +640,13 @@ void fe::SDLWindow::goBorderlessFullscreen() {
 #endif
 }
 
-void fe::SDLWindow::GetMousePosition(double* x, double* y) { SDL_GetMouseState((float*)x, (float*)y); }
+void SDLWindow::GetMousePosition(double* x, double* y) { SDL_GetMouseState((float*)x, (float*)y); }
 
-double fe::SDLWindow::GetTime() { return SDL_GetTicks() * 0.001f; }
+double SDLWindow::GetTime() { return SDL_GetTicks() * 0.001f; }
 
-bool fe::SDLWindow::HideMouse() { return SDL_HideCursor(); }
+bool SDLWindow::HideMouse() { return SDL_HideCursor(); }
 
-void fe::SDLWindow::SetTitle(const char* title) { SDL_SetWindowTitle(impl->window, title); }
+void SDLWindow::SetTitle(const char* title) { SDL_SetWindowTitle(impl->window, title); }
 
 std::vector<Joystick> SDLWindow::GetJoysticks() {
 	int count = 0;
@@ -672,13 +672,13 @@ std::vector<Joystick> SDLWindow::GetJoysticks() {
 
 void SDLWindow::UpdateJoysticks() { SDL_UpdateJoysticks(); }
 
-fe::VulkanExtensions fe::SDLWindow::GetVulkanExtensions() {
-	fe::VulkanExtensions ext;
+VulkanExtensions SDLWindow::GetVulkanExtensions() {
+	VulkanExtensions ext;
 	ext.extensions = SDL_Vulkan_GetInstanceExtensions(&ext.extensionCount);
 	return ext;
 }
 
-void* fe::SDLWindow::CreateVulkanSurface(void* instance) {
+void* SDLWindow::CreateVulkanSurface(void* instance) {
 	VkSurfaceKHR surface;
 	if (!SDL_Vulkan_CreateSurface(impl->window, (VkInstance)instance, nullptr, &surface)) {
 		throw std::runtime_error("Failed to create window surface.");
@@ -686,8 +686,8 @@ void* fe::SDLWindow::CreateVulkanSurface(void* instance) {
 	return (void*)surface;
 }
 
-fe::WindowSize fe::SDLWindow::GetFramebufferSize() const {
-	fe::WindowSize m;
+WindowSize SDLWindow::GetFramebufferSize() const {
+	WindowSize m;
 	SDL_GetWindowSizeInPixels(impl->window, &m.width, &m.height);
 	return m;
 }
@@ -700,38 +700,38 @@ void SDLWindow::MakeCurrentGLContext() const {
 void SDLWindow::UnbindGLContext() const { SDL_GL_MakeCurrent(nullptr, nullptr); }
 
 #ifdef _WIN32
-HWND fe::SDLWindow::GetNativeWindow() {
+HWND SDLWindow::GetNativeWindow() {
 	SDL_PropertiesID props = SDL_GetWindowProperties(impl->window);
 	return (HWND)SDL_GetPointerProperty(props, SDL_PROP_WINDOW_WIN32_HWND_POINTER, nullptr);
 }
 
-HDC fe::SDLWindow::GetDrawingContext() { return GetDC(GetNativeWindow()); }
+HDC SDLWindow::GetDrawingContext() { return GetDC(GetNativeWindow()); }
 
-HGLRC fe::SDLWindow::GetOpenGLRenderingContext() { return (HGLRC)SDL_GL_GetCurrentContext(); }
+HGLRC SDLWindow::GetOpenGLRenderingContext() { return (HGLRC)SDL_GL_GetCurrentContext(); }
 #else
-void* fe::SDLWindow::GetWaylandSurface() {
+void* SDLWindow::GetWaylandSurface() {
 	SDL_PropertiesID props = SDL_GetWindowProperties(impl->window);
 	return SDL_GetPointerProperty(props, SDL_PROP_WINDOW_WAYLAND_SURFACE_POINTER, nullptr);
 }
 
-void* fe::SDLWindow::GetWaylandDisplay() {
+void* SDLWindow::GetWaylandDisplay() {
 	SDL_PropertiesID props = SDL_GetWindowProperties(impl->window);
 	return SDL_GetPointerProperty(props, SDL_PROP_WINDOW_WAYLAND_DISPLAY_POINTER, nullptr);
 }
 
-void* fe::SDLWindow::GetX11Display() {
+void* SDLWindow::GetX11Display() {
 	SDL_PropertiesID props = SDL_GetWindowProperties(impl->window);
 	return SDL_GetPointerProperty(props, SDL_PROP_WINDOW_X11_DISPLAY_POINTER, NULL);
 }
 
-unsigned long fe::SDLWindow::GetGLXDrawable() {
+unsigned long SDLWindow::GetGLXDrawable() {
 	SDL_PropertiesID props = SDL_GetWindowProperties(impl->window);
 	return SDL_GetNumberProperty(props, SDL_PROP_WINDOW_X11_WINDOW_NUMBER, 0);
 }
 #endif
 
-void* fe::SDLWindow::GetEGLDisplay() { return (void*)SDL_EGL_GetCurrentDisplay(); }
+void* SDLWindow::GetEGLDisplay() { return (void*)SDL_EGL_GetCurrentDisplay(); }
 
-void* fe::SDLWindow::GetEGLConfig() { return (void*)SDL_EGL_GetCurrentConfig(); }
+void* SDLWindow::GetEGLConfig() { return (void*)SDL_EGL_GetCurrentConfig(); }
 
-void* fe::SDLWindow::GetEGLContext() { return (void*)SDL_GL_GetCurrentContext(); }
+void* SDLWindow::GetEGLContext() { return (void*)SDL_GL_GetCurrentContext(); }
