@@ -6,16 +6,17 @@
 #elif !defined(EMSCRIPTEN) && !defined(__ANDROID__)
 #include <X11/Xlib.h>
 
-//#include <GL/glx.h>
+// #include <GL/glx.h>
 #endif
+
+#include <SDL3/SDL.h>
+#include <SDL3/SDL_dialog.h>
+#include <SDL3/SDL_vulkan.h>
 
 #include <exception>
 #include <functional>
 #include <iostream>
 
-#include <SDL3/SDL.h>
-#include <SDL3/SDL_vulkan.h>
-#include <SDL3/SDL_dialog.h>
 #if defined(__ANDROID__)
 #include <GLES3/gl31.h>
 #include <GLES3/gl3ext.h>
@@ -63,8 +64,7 @@ LRESULT CALLBACK SdlLivePumpWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
 	// GetWindowLongPtrW(GWLP_WNDPROC) here: it returns this very procedure, which
 	// would recurse into itself until the stack overflows (reported by Windows
 	// as "an unhandled exception was encountered during a user callback").
-	if (!host)
-		return DefWindowProcW(hwnd, msg, wParam, lParam);
+	if (!host) return DefWindowProcW(hwnd, msg, wParam, lParam);
 
 	WNDPROC original = host->originalProc ? host->originalProc : DefWindowProcW;
 	LRESULT result = CallWindowProcW(original, hwnd, msg, wParam, lParam);
@@ -97,14 +97,14 @@ LRESULT CALLBACK SdlLivePumpWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
 	return result;
 }
 
-} // namespace
+}  // namespace
 #endif
 
 inline void CheckError(bool success = false) {
-  if (!success) {
-    auto error = SDL_GetError();
-    std::cerr << "SDL Error: " << error;
-  }
+	if (!success) {
+		auto error = SDL_GetError();
+		std::cerr << "SDL Error: " << error;
+	}
 }
 
 // inline bool SDLCALL EventWatch(void* userdata, SDL_Event* event) {
@@ -129,19 +129,16 @@ inline void CheckError(bool success = false) {
 // }
 
 struct fe::SDLWindow::Impl {
-  SDL_Window* window = nullptr;
-  SDL_GLContext gl_context = nullptr;
+	SDL_Window* window = nullptr;
+	SDL_GLContext gl_context = nullptr;
 
-  Uint64 lastLivePumpTick = 0;
-}; // Impl
+	Uint64 lastLivePumpTick = 0;
+};	// Impl
 
-fe::SDLWindow::~SDLWindow() {
-  Destroy();
-}
+fe::SDLWindow::~SDLWindow() { Destroy(); }
 
 fe::SDLWindow::SDLWindow(std::string title, int width, int height, bool hidden, bool fullscreen, WindowOptions options, bool useVulkan) : IWindow(width, height) {
-
-	std::cout << "Creating window with " << (useVulkan? "Vulkan" : "OpenGL") << std::endl;
+	std::cout << "Creating window with " << (useVulkan ? "Vulkan" : "OpenGL") << std::endl;
 
 	SDL_SetHint(SDL_HINT_JOYSTICK_DIRECTINPUT, "1");
 	SDL_SetHint(SDL_HINT_HIDAPI_ENUMERATE_ONLY_CONTROLLERS, "0");
@@ -157,17 +154,18 @@ fe::SDLWindow::SDLWindow(std::string title, int width, int height, bool hidden, 
 	bool forceX11 = true;
 
 #if !defined(__ANDROID__) && !defined(__EMSCRIPTEN__)
-	if (!IsWayland() || forceX11)
-		SDL_SetHint(SDL_HINT_VIDEO_DRIVER, "x11");
+	if (!IsWayland() || forceX11) SDL_SetHint(SDL_HINT_VIDEO_DRIVER, "x11");
 #endif
 	if (!SDL_Init(SDL_INIT_VIDEO)) {
 		std::cout << "Failed to initialize video driver uhm" << std::endl;
 		return;
-    }
+	}
 
 	auto windowFlags = SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY;
-	if (useVulkan) windowFlags |= SDL_WINDOW_VULKAN;
-	else windowFlags |= SDL_WINDOW_OPENGL;
+	if (useVulkan)
+		windowFlags |= SDL_WINDOW_VULKAN;
+	else
+		windowFlags |= SDL_WINDOW_OPENGL;
 	if (hidden) windowFlags |= SDL_WINDOW_HIDDEN;
 
 	impl->window = SDL_CreateWindow(title.c_str(), width, height, windowFlags);
@@ -220,7 +218,7 @@ fe::SDLWindow::SDLWindow(std::string title, int width, int height, bool hidden, 
 		}
 	}
 
-    keyboardState = SDL_GetKeyboardState(NULL);
+	keyboardState = SDL_GetKeyboardState(NULL);
 }
 
 fe::SDLWindow::SDLWindow(std::string title, int width, int height, bool hidden, bool fullscreen, WindowOptions options, bool useVulkan, SDL_GLContext sharedContext) : IWindow(width, height) {
@@ -233,13 +231,12 @@ fe::SDLWindow::SDLWindow(std::string title, int width, int height, bool hidden, 
 	bool forceX11 = true;
 
 #if !defined(__ANDROID__) && !defined(__EMSCRIPTEN__)
-	if (!IsWayland() || forceX11)
-		SDL_SetHint(SDL_HINT_VIDEO_DRIVER, "x11");
+	if (!IsWayland() || forceX11) SDL_SetHint(SDL_HINT_VIDEO_DRIVER, "x11");
 #endif
 	if (!SDL_Init(SDL_INIT_VIDEO)) {
 		std::cout << "Failed to initialize video driver uhm" << std::endl;
 		return;
-    }
+	}
 
 	auto windowFlags = SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY;
 	if (!useVulkan) windowFlags |= SDL_WINDOW_OPENGL;
@@ -300,18 +297,17 @@ fe::SDLWindow::SDLWindow(std::string title, int width, int height, bool hidden, 
 		}
 	}
 
-    keyboardState = SDL_GetKeyboardState(NULL);
+	keyboardState = SDL_GetKeyboardState(NULL);
 }
 
-void fe::SDLWindow::SwapBuffers() const {  // TOOD: this 
+void fe::SDLWindow::SwapBuffers() const {  // TOOD: this
 	// TODO: return if vulkan or weell do vulkan impl not gl
 	// if (true) return;
 	SDL_GL_SwapWindow(impl->window);
 }
 
 void fe::SDLWindow::SetSwapInterval(int interval) {
-	if (false)
-	SDL_GL_SetSwapInterval(interval);
+	if (false) SDL_GL_SetSwapInterval(interval);
 	// else SDL_Vulkan_Get
 	// else SDL_Vulkan_Set
 }
@@ -332,49 +328,46 @@ void fe::SDLWindow::StopMouseCapture() {
 	SDL_ShowCursor();
 }
 
-bool fe::SDLWindow::IsCapturingMouse() {
-	return capturingMouse;
-}
+bool fe::SDLWindow::IsCapturingMouse() { return capturingMouse; }
 
 void fe::SDLWindow::GetSize(int* w, int* h) { SDL_GetWindowSize(impl->window, w, h); }
 
-
 void fe::SDLWindow::OpenFileDialog(FileDialogCallback callback, const char* filterName, const char* filterPattern) {
-	#ifdef __EMSCRIPTEN__
-		auto* cb = new FileDialogCallback(std::move(callback));
-		char script[1024];
-		snprintf(script, sizeof(script),
-			"console.log('[FileDialog] Opening file dialog...');"
-			"var input = document.createElement('input');"
-			"input.type = 'file';"
-			"input.accept = '%s,%s';"
-			"input.onchange = function(e) {"
-			"  console.log('[FileDialog] File selected');"
-			"  var file = e.target.files[0];"
-			"  if (file) {"
-			"    console.log('[FileDialog] File:', file.name, file.size);"
-			"    var reader = new FileReader();"
-			"    reader.onload = function() {"
-			"      console.log('[FileDialog] File loaded, writing to FS');"
-			"      var bytes = new Uint8Array(reader.result);"
-			"      var fs = Module.FS;"
-			"      var path = '/tmp/uploaded_' + file.name;"
-			"      fs.writeFile(path, bytes, { encoding: 'binary' });"
-			"      console.log('[FileDialog] File written to:', path);"
-			"      Module.ccall('emscripten_file_dialog_callback', 'void', ['number', 'string'], [%ld, path]);"
-			"    };"
-			"    reader.readAsArrayBuffer(file);"
-			"  }"
-			"};"
-			"input.click();",
-			filterPattern, filterName, reinterpret_cast<intptr_t>(cb));
-		emscripten_run_script(script);
-	#else
+#ifdef __EMSCRIPTEN__
 	auto* cb = new FileDialogCallback(std::move(callback));
-	SDL_DialogFileFilter filters[] = {{ filterName, filterPattern }};
+	char script[1024];
+	snprintf(script, sizeof(script),
+			 "console.log('[FileDialog] Opening file dialog...');"
+			 "var input = document.createElement('input');"
+			 "input.type = 'file';"
+			 "input.accept = '%s,%s';"
+			 "input.onchange = function(e) {"
+			 "  console.log('[FileDialog] File selected');"
+			 "  var file = e.target.files[0];"
+			 "  if (file) {"
+			 "    console.log('[FileDialog] File:', file.name, file.size);"
+			 "    var reader = new FileReader();"
+			 "    reader.onload = function() {"
+			 "      console.log('[FileDialog] File loaded, writing to FS');"
+			 "      var bytes = new Uint8Array(reader.result);"
+			 "      var fs = Module.FS;"
+			 "      var path = '/tmp/uploaded_' + file.name;"
+			 "      fs.writeFile(path, bytes, { encoding: 'binary' });"
+			 "      console.log('[FileDialog] File written to:', path);"
+			 "      Module.ccall('emscripten_file_dialog_callback', 'void', ['number', 'string'], [%ld, path]);"
+			 "    };"
+			 "    reader.readAsArrayBuffer(file);"
+			 "  }"
+			 "};"
+			 "input.click();",
+			 filterPattern, filterName, reinterpret_cast<intptr_t>(cb));
+	emscripten_run_script(script);
+#else
+	auto* cb = new FileDialogCallback(std::move(callback));
+	SDL_DialogFileFilter filters[] = {{filterName, filterPattern}};
 	SDL_ShowOpenFileDialog(SDLWindow::OnFileDialogResult, cb, impl->window, filters, 1, nullptr, false);
 	SDL_Log("SDL Dialog Error status: %s", SDL_GetError());
-	#endif
+#endif
 }
 
 void SDLCALL fe::SDLWindow::OnFileDialogResult(void* userdata, const char* const* files, int filter) {
@@ -402,7 +395,7 @@ void fe::SDLWindow::Destroy() {
 	if (!impl) return;
 
 	if (impl->gl_context) {
-		SDL_GL_MakeCurrent(impl->window, nullptr); 
+		SDL_GL_MakeCurrent(impl->window, nullptr);
 		SDL_GL_DestroyContext(impl->gl_context);
 		impl->gl_context = nullptr;
 	}
@@ -422,8 +415,7 @@ void fe::SDLWindow::Destroy() {
 			// fail (e.g. another subclass on top) and leave our proc installed
 			// with no host, which the proc would treat as a torn-down window.
 			if (auto* host = static_cast<SdlLivePumpHost*>(RemovePropW(hwnd, kSdlLivePumpProp))) {
-				if (host->originalProc)
-					SetWindowLongPtrW(hwnd, GWLP_WNDPROC, (LONG_PTR)host->originalProc);
+				if (host->originalProc) SetWindowLongPtrW(hwnd, GWLP_WNDPROC, (LONG_PTR)host->originalProc);
 				delete host;
 			}
 		}
@@ -493,10 +485,10 @@ SDL_GLContext fe::SDLWindow::GetSDLGLContext() const { return impl->gl_context; 
 bool fe::SDLWindow::IsKeyDown(SDL_Scancode key) { return keyboardState[key]; }
 
 bool fe::SDLWindow::PollSDLEvent(SDL_Event* event, bool getKeyboardState) {
-    if (getKeyboardState) keyboardState = SDL_GetKeyboardState(NULL);
-    if (!SDL_PollEvent(event)) return false;
+	if (getKeyboardState) keyboardState = SDL_GetKeyboardState(NULL);
+	if (!SDL_PollEvent(event)) return false;
 
-    switch (event->type) {
+	switch (event->type) {
 		case SDL_EVENT_MOUSE_BUTTON_DOWN:
 		case SDL_EVENT_KEY_DOWN:
 			if (!_isScreensaving) break;
@@ -516,49 +508,37 @@ bool fe::SDLWindow::PollSDLEvent(SDL_Event* event, bool getKeyboardState) {
 			if (_isScreensaving) {
 				float x, y;
 				SDL_GetMouseState(&x, &y);
-				if (capturingMouse && abs(x - startX) > 3 || abs(y - startY) > 3)
-					PrepareClose();
+				if (capturingMouse && abs(x - startX) > 3 || abs(y - startY) > 3) PrepareClose();
 			} else if (mouseMoveEvent && capturingMouse) {
 				mouseMoveEvent(event->motion.xrel, event->motion.yrel);
-				SDL_WarpMouseInWindow(impl->window, width/2.0f, height/2.0f);
+				SDL_WarpMouseInWindow(impl->window, width / 2.0f, height / 2.0f);
 			}
 			break;
-    }
+	}
 
-    return true;
-  }
-
-void fe::SDLWindow::Resize(int w, int h) {
-	SDL_SetWindowSize(this->impl->window, w, h);
+	return true;
 }
+
+void fe::SDLWindow::Resize(int w, int h) { SDL_SetWindowSize(this->impl->window, w, h); }
 
 // void fe::SDLWindow::ActivateScreenSaverMode() {
 //     SDL_GetMouseState(&startX, &startY);
 // 	_isScreensaving = true;
 // }
 
-
-void fe::SDLWindow::attachToNativeParent(void* parent)
-{
-	if (!parent)
-		return;
+void fe::SDLWindow::attachToNativeParent(void* parent) {
+	if (!parent) return;
 
 	SDL_PropertiesID props = SDL_GetWindowProperties(GetWindow());
-	if (!props)
-		return;
+	if (!props) return;
 
 	unsigned int w, h;
 
 #ifdef _WIN32
 
-	HWND hwnd = (HWND)SDL_GetPointerProperty(
-		props,
-		SDL_PROP_WINDOW_WIN32_HWND_POINTER,
-		NULL
-	);
+	HWND hwnd = (HWND)SDL_GetPointerProperty(props, SDL_PROP_WINDOW_WIN32_HWND_POINTER, NULL);
 
-	if (!hwnd)
-		return;
+	if (!hwnd) return;
 
 	SetParent(hwnd, (HWND)parent);
 
@@ -569,15 +549,7 @@ void fe::SDLWindow::attachToNativeParent(void* parent)
 
 	SetWindowLong(hwnd, GWL_STYLE, style);
 
-	SetWindowPos(
-		hwnd,
-		NULL,
-		0, 0, 0, 0,
-		SWP_FRAMECHANGED |
-		SWP_NOZORDER |
-		SWP_NOACTIVATE |
-		SWP_SHOWWINDOW
-	);
+	SetWindowPos(hwnd, NULL, 0, 0, 0, 0, SWP_FRAMECHANGED | SWP_NOZORDER | SWP_NOACTIVATE | SWP_SHOWWINDOW);
 
 	RECT r;
 	GetClientRect((HWND)parent, &r);
@@ -586,9 +558,8 @@ void fe::SDLWindow::attachToNativeParent(void* parent)
 	h = r.bottom - r.top;
 #elif !defined(__EMSCRIPTEN__) && !defined(__ANDROID__)
 
-
 	Window sdl_xwindow = (Window)(uintptr_t)SDL_GetNumberProperty(props, SDL_PROP_WINDOW_X11_WINDOW_NUMBER, 0);
-	Display *display = (Display *)SDL_GetPointerProperty(props, SDL_PROP_WINDOW_X11_DISPLAY_POINTER, NULL);
+	Display* display = (Display*)SDL_GetPointerProperty(props, SDL_PROP_WINDOW_X11_DISPLAY_POINTER, NULL);
 
 	if (!display || sdl_xwindow == 0) {
 		SDL_Log("Failed to get X11 window properties");
@@ -617,29 +588,19 @@ void fe::SDLWindow::attachToNativeParent(void* parent)
 #if defined(__EMSCRIPTEN__)
 	return;
 #endif
-	 Resize(w, h);
+	Resize(w, h);
 }
 
-void fe::SDLWindow::Show() {
-	SDL_ShowWindow(impl->window);
-}
+void fe::SDLWindow::Show() { SDL_ShowWindow(impl->window); }
 
-void fe::SDLWindow::Hide() {
-	SDL_HideWindow(impl->window);
-}
+void fe::SDLWindow::Hide() { SDL_HideWindow(impl->window); }
 
-void fe::SDLWindow::Move(int x, int y) {
-	SDL_SetWindowPosition(impl->window, x, y);
-}
+void fe::SDLWindow::Move(int x, int y) { SDL_SetWindowPosition(impl->window, x, y); }
 
-
-void fe::SDLWindow::SetBordered(bool enabled) {
-	SDL_SetWindowBordered(impl->window, enabled);
-}
+void fe::SDLWindow::SetBordered(bool enabled) { SDL_SetWindowBordered(impl->window, enabled); }
 
 void fe::SDLWindow::SetFullscreen(bool enabled) {
-	if (SDL_SetWindowFullscreen(impl->window, enabled))
-		isFullscreen = enabled;
+	if (SDL_SetWindowFullscreen(impl->window, enabled)) isFullscreen = enabled;
 }
 
 void fe::SDLWindow::goBorderlessFullscreen() {
@@ -658,84 +619,62 @@ void fe::SDLWindow::goBorderlessFullscreen() {
 
 	SDL_PropertiesID props = SDL_GetWindowProperties(impl->window);
 
-	HWND hwnd = (HWND)SDL_GetPointerProperty(
-		props,
-		SDL_PROP_WINDOW_WIN32_HWND_POINTER,
-		NULL
-	);
+	HWND hwnd = (HWND)SDL_GetPointerProperty(props, SDL_PROP_WINDOW_WIN32_HWND_POINTER, NULL);
 
 	LONG style = GetWindowLong(hwnd, GWL_STYLE);
 
-style &= ~(WS_CAPTION | WS_THICKFRAME | WS_SYSMENU | WS_MINIMIZEBOX | WS_MAXIMIZEBOX);
+	style &= ~(WS_CAPTION | WS_THICKFRAME | WS_SYSMENU | WS_MINIMIZEBOX | WS_MAXIMIZEBOX);
 
-style |= WS_POPUP;
+	style |= WS_POPUP;
 
-SetWindowLong(hwnd, GWL_STYLE, style);
+	SetWindowLong(hwnd, GWL_STYLE, style);
 
-LONG exStyle = GetWindowLong(hwnd, GWL_EXSTYLE);
+	LONG exStyle = GetWindowLong(hwnd, GWL_EXSTYLE);
 
-exStyle &= ~(WS_EX_DLGMODALFRAME | WS_EX_CLIENTEDGE | WS_EX_STATICEDGE);
+	exStyle &= ~(WS_EX_DLGMODALFRAME | WS_EX_CLIENTEDGE | WS_EX_STATICEDGE);
 
-SetWindowLong(hwnd, GWL_EXSTYLE, exStyle);
+	SetWindowLong(hwnd, GWL_EXSTYLE, exStyle);
 
 	// int x = GetSystemMetrics(SM_XVIRTUALSCREEN);
 	// int y = GetSystemMetrics(SM_YVIRTUALSCREEN);
 	// int w = GetSystemMetrics(SM_CXVIRTUALSCREEN);
 	// int h = GetSystemMetrics(SM_CYVIRTUALSCREEN);
 
-	SetWindowPos(
-    	hwnd,
-		HWND_TOPMOST,
-		x, y, w, h,
-		SWP_NOZORDER |
-		SWP_NOACTIVATE |
-		SWP_FRAMECHANGED |
-		SWP_SHOWWINDOW
-	);
-	#endif
+	SetWindowPos(hwnd, HWND_TOPMOST, x, y, w, h, SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED | SWP_SHOWWINDOW);
+#endif
 }
 
-void fe::SDLWindow::GetMousePosition(double *x, double *y) {
-	SDL_GetMouseState((float*)x, (float*)y);
-}
+void fe::SDLWindow::GetMousePosition(double* x, double* y) { SDL_GetMouseState((float*)x, (float*)y); }
 
-double fe::SDLWindow::GetTime() {
-	return SDL_GetTicks() * 0.001f;
-}
+double fe::SDLWindow::GetTime() { return SDL_GetTicks() * 0.001f; }
 
-bool fe::SDLWindow::HideMouse() {
-	return SDL_HideCursor();
-}
+bool fe::SDLWindow::HideMouse() { return SDL_HideCursor(); }
 
-void fe::SDLWindow::SetTitle(const char *title) {
-	SDL_SetWindowTitle(impl->window, title);
-}
+void fe::SDLWindow::SetTitle(const char* title) { SDL_SetWindowTitle(impl->window, title); }
 
 std::vector<Joystick> SDLWindow::GetJoysticks() {
 	int count = 0;
-    SDL_JoystickID *joystickIds = SDL_GetJoysticks(&count);
+	SDL_JoystickID* joystickIds = SDL_GetJoysticks(&count);
 
 	std::vector<Joystick> joysticks;
-		
-    if (joystickIds) {
-		printf("%i joysticks were found.\n\n", count );
+
+	if (joystickIds) {
+		printf("%i joysticks were found.\n\n", count);
 		printf("The names of the joysticks are:\n");
-        for (int i = 0; i < count; i++) {
-            std::string name = SDL_GetJoystickNameForID(joystickIds[i]);
-			
+		for (int i = 0; i < count; i++) {
+			std::string name = SDL_GetJoystickNameForID(joystickIds[i]);
+
 			std::cout << "Found joystick: " << name << std::endl;
 			joysticks.emplace_back(joystickIds[i]);
-        }
-        
-        SDL_free(joystickIds);
-    }
-	
+		}
+
+		SDL_free(joystickIds);
+	}
+
 	return joysticks;
 }
 
-void SDLWindow::UpdateJoysticks() {
-	SDL_UpdateJoysticks();
-}
+void SDLWindow::UpdateJoysticks() { SDL_UpdateJoysticks(); }
 
 fe::VulkanExtensions fe::SDLWindow::GetVulkanExtensions() {
 	fe::VulkanExtensions ext;
@@ -743,7 +682,7 @@ fe::VulkanExtensions fe::SDLWindow::GetVulkanExtensions() {
 	return ext;
 }
 
-void *fe::SDLWindow::CreateVulkanSurface(void *instance) {
+void* fe::SDLWindow::CreateVulkanSurface(void* instance) {
 	VkSurfaceKHR surface;
 	if (!SDL_Vulkan_CreateSurface(impl->window, (VkInstance)instance, nullptr, &surface)) {
 		throw std::runtime_error("Failed to create window surface.");
@@ -762,48 +701,29 @@ void SDLWindow::MakeCurrentGLContext() const {
 	SDL_GL_MakeCurrent(GetWindow(), GetSDLGLContext());
 }
 
-void SDLWindow::UnbindGLContext() const {
-	SDL_GL_MakeCurrent(nullptr, nullptr);
-}
-
+void SDLWindow::UnbindGLContext() const { SDL_GL_MakeCurrent(nullptr, nullptr); }
 
 #ifdef _WIN32
 HWND fe::SDLWindow::GetNativeWindow() {
 	SDL_PropertiesID props = SDL_GetWindowProperties(impl->window);
-	return (HWND)SDL_GetPointerProperty(
-	props,
-	SDL_PROP_WINDOW_WIN32_HWND_POINTER,
-	nullptr
-);
+	return (HWND)SDL_GetPointerProperty(props, SDL_PROP_WINDOW_WIN32_HWND_POINTER, nullptr);
 }
 
-HDC fe::SDLWindow::GetDrawingContext() {
-	return GetDC(GetNativeWindow());
-}
+HDC fe::SDLWindow::GetDrawingContext() { return GetDC(GetNativeWindow()); }
 
-HGLRC fe::SDLWindow::GetOpenGLRenderingContext() {
-	return (HGLRC)SDL_GL_GetCurrentContext();
-}
+HGLRC fe::SDLWindow::GetOpenGLRenderingContext() { return (HGLRC)SDL_GL_GetCurrentContext(); }
 #else
 void* fe::SDLWindow::GetWaylandSurface() {
 	SDL_PropertiesID props = SDL_GetWindowProperties(impl->window);
-	return SDL_GetPointerProperty(
-		props,
-		SDL_PROP_WINDOW_WAYLAND_SURFACE_POINTER,
-		nullptr
-	);
+	return SDL_GetPointerProperty(props, SDL_PROP_WINDOW_WAYLAND_SURFACE_POINTER, nullptr);
 }
 
-void *fe::SDLWindow::GetWaylandDisplay() {
+void* fe::SDLWindow::GetWaylandDisplay() {
 	SDL_PropertiesID props = SDL_GetWindowProperties(impl->window);
-	return SDL_GetPointerProperty(
-		props,
-		SDL_PROP_WINDOW_WAYLAND_DISPLAY_POINTER,
-		nullptr
-	);
+	return SDL_GetPointerProperty(props, SDL_PROP_WINDOW_WAYLAND_DISPLAY_POINTER, nullptr);
 }
 
-void *fe::SDLWindow::GetX11Display() {
+void* fe::SDLWindow::GetX11Display() {
 	SDL_PropertiesID props = SDL_GetWindowProperties(impl->window);
 	return SDL_GetPointerProperty(props, SDL_PROP_WINDOW_X11_DISPLAY_POINTER, NULL);
 }
@@ -814,14 +734,8 @@ unsigned long fe::SDLWindow::GetGLXDrawable() {
 }
 #endif
 
-void* fe::SDLWindow::GetEGLDisplay() {
-	return (void*)SDL_EGL_GetCurrentDisplay();
-}
+void* fe::SDLWindow::GetEGLDisplay() { return (void*)SDL_EGL_GetCurrentDisplay(); }
 
-void* fe::SDLWindow::GetEGLConfig() {
-	return (void*)SDL_EGL_GetCurrentConfig();
-}
+void* fe::SDLWindow::GetEGLConfig() { return (void*)SDL_EGL_GetCurrentConfig(); }
 
-void* fe::SDLWindow::GetEGLContext() {
-	return (void*)SDL_GL_GetCurrentContext();
-}
+void* fe::SDLWindow::GetEGLContext() { return (void*)SDL_GL_GetCurrentContext(); }
