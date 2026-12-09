@@ -81,20 +81,16 @@ GLFW3Window::GLFW3Window(std::string title, int width, int height, bool hidden, 
 
 bool GLFW3Window::InitGlfw(std::string title, bool fullscreen, bool tenBit) {
 #ifdef WAYLAND
-	if (glfwPlatformSupported(GLFW_PLATFORM_WAYLAND)) {
+	if (glfwPlatformSupported(GLFW_PLATFORM_WAYLAND) && IsWayland()) {
 		glfwInitHint(GLFW_PLATFORM, GLFW_PLATFORM_WAYLAND);
 	} else {
 		Log("No Wayland Support");
-	}
 #endif
-
-	if (IsWayland()) {
-		Log("Setting GLFW platform hint to Wayland\n");
-		glfwInitHint(GLFW_PLATFORM, GLFW_PLATFORM_WAYLAND);
-	} else {
 		Log("Setting GLFW platform hint to X11\n");
 		glfwInitHint(GLFW_PLATFORM, GLFW_PLATFORM_X11);
+		#ifdef WAYLAND
 	}
+	#endif
 
 	glfwInit();
 	glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
