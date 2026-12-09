@@ -258,20 +258,16 @@ target_include_directories(Renderer PUBLIC
 if(WIN32)
 	target_link_libraries(Renderer PRIVATE gdi32 opengl32 shell32 user32)
 elseif(APPLE)
-	target_link_libraries(Renderer PRIVATE "-framework OpenGL")
-elseif(ANDROID)
-	target_link_libraries(Renderer PRIVATE log GLESv2 GLESv3 EGL)
-else()
-	find_package(OpenGL REQUIRED)
-	target_link_libraries(Renderer PRIVATE OpenGL::GL)
+	set(CMAKE_OSX_ARCHITECTURES "arm64;x86_64" CACHE STRING "")
+	set(CMAKE_OSX_DEPLOYMENT_TARGET "12.0" CACHE STRING "")
 
-	if(NOT EMSCRIPTEN)
-		find_package(X11 REQUIRED)
-
-		target_link_libraries(Renderer PRIVATE
-			X11::X11
-		)
-	endif()
+	find_library(COCOA_LIB Cocoa REQUIRED)
+	find_library(IOKIT_LIB IOKit REQUIRED)
+	find_library(COREFOUNDATION_LIB CoreFoundation REQUIRED)
+	find_library(OPENGL_LIB OpenGL REQUIRED)
+	target_link_libraries(Renderer PRIVATE
+		${COCOA_LIB} ${IOKIT_LIB} ${COREFOUNDATION_LIB} ${OPENGL_LIB})
+	target_compile_definitions(Renderer PRIVATE GL_SILENCE_DEPRECATION)
 endif()
 
 
@@ -427,7 +423,16 @@ endif()
 if(WIN32)
 	target_link_libraries(Engine PRIVATE gdi32 opengl32 shell32 user32 RuntimeObject windowsapp)
 elseif(APPLE)
-	target_link_libraries(Engine PRIVATE "-framework OpenGL")
+	set(CMAKE_OSX_ARCHITECTURES "arm64;x86_64" CACHE STRING "")
+	set(CMAKE_OSX_DEPLOYMENT_TARGET "12.0" CACHE STRING "")
+
+	find_library(COCOA_LIB Cocoa REQUIRED)
+	find_library(IOKIT_LIB IOKit REQUIRED)
+	find_library(COREFOUNDATION_LIB CoreFoundation REQUIRED)
+	find_library(OPENGL_LIB OpenGL REQUIRED)
+	target_link_libraries(Engine PRIVATE
+		${COCOA_LIB} ${IOKIT_LIB} ${COREFOUNDATION_LIB} ${OPENGL_LIB})
+	target_compile_definitions(Engine PRIVATE GL_SILENCE_DEPRECATION)
 elseif(ANDROID)
 	target_link_libraries(Engine PRIVATE android log GLESv2 GLESv3 EGL)
 else()
