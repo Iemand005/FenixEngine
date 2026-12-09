@@ -635,11 +635,6 @@ void fe::SDLWindow::goBorderlessFullscreen() {
 
 	SetWindowLong(hwnd, GWL_EXSTYLE, exStyle);
 
-	// int x = GetSystemMetrics(SM_XVIRTUALSCREEN);
-	// int y = GetSystemMetrics(SM_YVIRTUALSCREEN);
-	// int w = GetSystemMetrics(SM_CXVIRTUALSCREEN);
-	// int h = GetSystemMetrics(SM_CYVIRTUALSCREEN);
-
 	SetWindowPos(hwnd, HWND_TOPMOST, x, y, w, h, SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED | SWP_SHOWWINDOW);
 #endif
 }
