@@ -20,11 +20,11 @@ using namespace fe;
 namespace fe {
 
 struct GLFW3Window::Impl {
-    GLFWwindow* window = nullptr;
-    unsigned long long lastLivePumpTick = 0;
+	GLFWwindow* window = nullptr;
+	unsigned long long lastLivePumpTick = 0;
 };
 
-}
+}  // namespace fe
 
 #if defined(_WIN32)
 // While the user drags the title bar or the resize border, Windows runs a modal
@@ -37,43 +37,42 @@ constexpr wchar_t kGlfwLivePumpProp[] = L"FenixGLFWGlfwLivePumpHost";
 constexpr UINT_PTR kGlfwLivePumpTimerId = 0x4646;
 
 struct GlfwLivePumpHost {
-    fe::GLFW3Window* window = nullptr;
-    WNDPROC originalProc = nullptr;
+	fe::GLFW3Window* window = nullptr;
+	WNDPROC originalProc = nullptr;
 };
 
 LRESULT CALLBACK GlfwLivePumpWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
-    auto* host = static_cast<GlfwLivePumpHost*>(GetPropW(hwnd, kGlfwLivePumpProp));
-    WNDPROC original = host ? host->originalProc
-        : (WNDPROC)GetWindowLongPtrW(hwnd, GWLP_WNDPROC);
-    LRESULT result = CallWindowProcW(original, hwnd, msg, wParam, lParam);
+	auto* host = static_cast<GlfwLivePumpHost*>(GetPropW(hwnd, kGlfwLivePumpProp));
+	WNDPROC original = host ? host->originalProc : (WNDPROC)GetWindowLongPtrW(hwnd, GWLP_WNDPROC);
+	LRESULT result = CallWindowProcW(original, hwnd, msg, wParam, lParam);
 
-    fe::GLFW3Window* window = host ? host->window : nullptr;
-    if (!window) return result;
+	fe::GLFW3Window* window = host ? host->window : nullptr;
+	if (!window) return result;
 
-    switch (msg) {
-        case WM_ENTERSIZEMOVE:
-            SetTimer(hwnd, kGlfwLivePumpTimerId, USER_TIMER_MINIMUM, nullptr);
-            window->LiveResizePump();
-            break;
-        case WM_EXITSIZEMOVE:
-            KillTimer(hwnd, kGlfwLivePumpTimerId);
-            break;
-        case WM_MOVING:
-        case WM_SIZING:
-            window->LiveResizePump();
-            break;
-        case WM_TIMER:
-            if (wParam == kGlfwLivePumpTimerId) {
-                window->LiveResizePump();
-                return 0;
-            }
-            break;
-    }
+	switch (msg) {
+		case WM_ENTERSIZEMOVE:
+			SetTimer(hwnd, kGlfwLivePumpTimerId, USER_TIMER_MINIMUM, nullptr);
+			window->LiveResizePump();
+			break;
+		case WM_EXITSIZEMOVE:
+			KillTimer(hwnd, kGlfwLivePumpTimerId);
+			break;
+		case WM_MOVING:
+		case WM_SIZING:
+			window->LiveResizePump();
+			break;
+		case WM_TIMER:
+			if (wParam == kGlfwLivePumpTimerId) {
+				window->LiveResizePump();
+				return 0;
+			}
+			break;
+	}
 
-    return result;
+	return result;
 }
 
-} // namespace
+}  // namespace
 #endif
 fe::GLFW3Window::GLFW3Window(std::string title, int width, int height, bool hidden, bool fullscreen, WindowOptions options, bool useVulkan) : IWindow(width, height), title(title) {
 	impl = std::make_unique<Impl>();
@@ -101,7 +100,7 @@ bool fe::GLFW3Window::InitGlfw(std::string title, bool fullscreen, bool tenBit) 
 	glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
 	glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
 	glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
-	glfwWindowHint(GLFW_OPENGL_FORWARD_COMPAT, GL_TRUE);   // mandatory on macOS
+	glfwWindowHint(GLFW_OPENGL_FORWARD_COMPAT, GL_TRUE);  // mandatory on macOS
 
 	if (tenBit) {
 		glfwWindowHint(GLFW_RED_BITS, 10);
@@ -129,30 +128,26 @@ bool fe::GLFW3Window::InitGlfw(std::string title, bool fullscreen, bool tenBit) 
 	EnableVSync();
 
 	if (!gladLoadGLLoader((GLADloadproc)glfwGetProcAddress)) {
-	  fe::Log("Failed to initialize GLAD");
-	  return false;
+		fe::Log("Failed to initialize GLAD");
+		return false;
 	}
 
 	glfwSetWindowUserPointer(impl->window, this);
 
-
 	glfwSetCursorPosCallback(impl->window, [](GLFWwindow* window, double xPos, double yPos) {
-		if (!(glfwGetInputMode(window, GLFW_CURSOR) == GLFW_CURSOR_DISABLED))
-			return;
+		if (!(glfwGetInputMode(window, GLFW_CURSOR) == GLFW_CURSOR_DISABLED)) return;
 	});
 
 	glfwSetKeyCallback(impl->window, [](GLFWwindow* window, int key, int scancode, int action, int mods) {
-        auto self = static_cast<GLFW3Window*>(glfwGetWindowUserPointer(window));
+		auto self = static_cast<GLFW3Window*>(glfwGetWindowUserPointer(window));
 
-        if (action == GLFW_PRESS && self->onAnyKey)
-            self->onAnyKey();
-    });
+		if (action == GLFW_PRESS && self->onAnyKey) self->onAnyKey();
+	});
 
 	auto sizeCallback = [](GLFWwindow* window, int width, int height) {
 		auto self = static_cast<GLFW3Window*>(glfwGetWindowUserPointer(window));
 
-        if (self->onFramebufferResize)
-            self->onFramebufferResize(width, height);
+		if (self->onFramebufferResize) self->onFramebufferResize(width, height);
 	};
 
 	glfwSetFramebufferSizeCallback(impl->window, sizeCallback);
@@ -162,16 +157,11 @@ bool fe::GLFW3Window::InitGlfw(std::string title, bool fullscreen, bool tenBit) 
 	return true;
 }
 
+void* fe::GLFW3Window::GetWindow() { return impl->window; }
 
-void *fe::GLFW3Window::GetWindow() { return impl->window; }
+void fe::GLFW3Window::StartMouseCapture() { glfwSetInputMode(impl->window, GLFW_CURSOR, GLFW_CURSOR_DISABLED); }
 
-void fe::GLFW3Window::StartMouseCapture() {
-	glfwSetInputMode(impl->window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
-}
-
-void fe::GLFW3Window::StopMouseCapture() {
-	glfwSetInputMode(impl->window, GLFW_CURSOR, GLFW_CURSOR_NORMAL);
-}
+void fe::GLFW3Window::StopMouseCapture() { glfwSetInputMode(impl->window, GLFW_CURSOR, GLFW_CURSOR_NORMAL); }
 
 void fe::GLFW3Window::SwapBuffers() const { glfwSwapBuffers(impl->window); }
 
@@ -181,8 +171,7 @@ void fe::GLFW3Window::Destroy() {
 		HWND hwnd = GetNativeWindow();
 		if (hwnd) {
 			if (auto* host = static_cast<GlfwLivePumpHost*>(RemovePropW(hwnd, kGlfwLivePumpProp))) {
-				if (host->originalProc && GetWindowLongPtrW(hwnd, GWLP_WNDPROC) == (LONG_PTR)GlfwLivePumpWndProc)
-					SetWindowLongPtrW(hwnd, GWLP_WNDPROC, (LONG_PTR)host->originalProc);
+				if (host->originalProc && GetWindowLongPtrW(hwnd, GWLP_WNDPROC) == (LONG_PTR)GlfwLivePumpWndProc) SetWindowLongPtrW(hwnd, GWLP_WNDPROC, (LONG_PTR)host->originalProc);
 				delete host;
 			}
 		}
@@ -218,21 +207,13 @@ bool fe::GLFW3Window::LiveResizePump() {
 #endif
 }
 
-fe::GLFW3Window::~GLFW3Window() {
-  Destroy();
-}
+fe::GLFW3Window::~GLFW3Window() { Destroy(); }
 
-void fe::GLFW3Window::GetMousePosition(double *x, double *y) {
-	glfwGetCursorPos(impl->window, x, y);
-}
+void fe::GLFW3Window::GetMousePosition(double* x, double* y) { glfwGetCursorPos(impl->window, x, y); }
 
-bool fe::GLFW3Window::shouldClose() {
-	return glfwWindowShouldClose(impl->window);
-}
+bool fe::GLFW3Window::shouldClose() { return glfwWindowShouldClose(impl->window); }
 
-double fe::GLFW3Window::GetTime() {
-	return glfwGetTime();
-}
+double fe::GLFW3Window::GetTime() { return glfwGetTime(); }
 
 WindowSize fe::GLFW3Window::GetFramebufferSize() const {
 	WindowSize size;
@@ -240,9 +221,7 @@ WindowSize fe::GLFW3Window::GetFramebufferSize() const {
 	return size;
 }
 
-void fe::GLFW3Window::GetFramebufferSize(int *width, int *height) {
-	glfwGetFramebufferSize(impl->window, width, height);
-}
+void fe::GLFW3Window::GetFramebufferSize(int* width, int* height) { glfwGetFramebufferSize(impl->window, width, height); }
 
 bool fe::GLFW3Window::HideMouse() {
 	glfwSetInputMode(impl->window, GLFW_CURSOR, GLFW_CURSOR_HIDDEN);
@@ -254,13 +233,9 @@ void fe::GLFW3Window::Show() {
 	glfwFocusWindow(impl->window);
 }
 
-void fe::GLFW3Window::Hide() {
-	glfwHideWindow(impl->window);
-}
+void fe::GLFW3Window::Hide() { glfwHideWindow(impl->window); }
 
-void fe::GLFW3Window::SetTitle(const char *title) {
-	glfwSetWindowTitle(impl->window, title);
-}
+void fe::GLFW3Window::SetTitle(const char* title) { glfwSetWindowTitle(impl->window, title); }
 
 void fe::GLFW3Window::SetFullscreen(bool enabled) {
 	GLFWmonitor* monitor = glfwGetPrimaryMonitor();
@@ -269,17 +244,11 @@ void fe::GLFW3Window::SetFullscreen(bool enabled) {
 	glfwSetWindowMonitor(impl->window, monitor, 0, 0, mode->width, mode->height, mode->refreshRate);
 }
 
-void fe::GLFW3Window::goBorderlessFullscreen() {
+void fe::GLFW3Window::goBorderlessFullscreen() {}
 
-}
+void GLFW3Window::MakeCurrentGLContext() const { glfwMakeContextCurrent(impl->window); }
 
-void GLFW3Window::MakeCurrentGLContext() const {
-	glfwMakeContextCurrent(impl->window);
-}
-
-void GLFW3Window::UnbindGLContext() const {
-	glfwMakeContextCurrent(NULL);
-}
+void GLFW3Window::UnbindGLContext() const { glfwMakeContextCurrent(NULL); }
 
 fe::VulkanExtensions fe::GLFW3Window::GetVulkanExtensions() {
 	VulkanExtensions exts;
@@ -287,59 +256,44 @@ fe::VulkanExtensions fe::GLFW3Window::GetVulkanExtensions() {
 	return exts;
 }
 
-void *fe::GLFW3Window::CreateVulkanSurface(void *instance) {
+void* fe::GLFW3Window::CreateVulkanSurface(void* instance) {
 	// if (glfwCreateWindowSurface(instance, impl->window, nullptr, &surface_) != VK_SUCCESS) {
 	// 	throw std::runtime_error("Failed to create window surface.");
 	// }
 	return nullptr;
 }
 
-void fe::GLFW3Window::PrepareClose() {
-    glfwSetWindowShouldClose(impl->window, true);
-}
+void fe::GLFW3Window::PrepareClose() { glfwSetWindowShouldClose(impl->window, true); }
 
-void fe::GLFW3Window::AttachToNativeParent(void *parent) {
+void fe::GLFW3Window::AttachToNativeParent(void* parent) {
 #ifdef _WIN32
-    HWND parentHwnd = (HWND)parent;
+	HWND parentHwnd = (HWND)parent;
 
-    HWND childHwnd = glfwGetWin32Window(impl->window);
+	HWND childHwnd = glfwGetWin32Window(impl->window);
 
-    LONG style = GetWindowLong(childHwnd, GWL_STYLE);
-    style &= ~(WS_POPUP | WS_OVERLAPPEDWINDOW);
-    style |= WS_CHILD;
+	LONG style = GetWindowLong(childHwnd, GWL_STYLE);
+	style &= ~(WS_POPUP | WS_OVERLAPPEDWINDOW);
+	style |= WS_CHILD;
 
-    SetWindowLong(childHwnd, GWL_STYLE, style);
+	SetWindowLong(childHwnd, GWL_STYLE, style);
 
-    SetParent(childHwnd, parentHwnd);
+	SetParent(childHwnd, parentHwnd);
 
-    RECT rect;
-    GetClientRect(parentHwnd, &rect);
+	RECT rect;
+	GetClientRect(parentHwnd, &rect);
 
-    SetWindowPos(
-        childHwnd,
-        NULL,
-        0, 0,
-        rect.right - rect.left,
-        rect.bottom - rect.top,
-        SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED
-    );
+	SetWindowPos(childHwnd, NULL, 0, 0, rect.right - rect.left, rect.bottom - rect.top, SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED);
 
-    ShowWindow(childHwnd, SW_SHOW);
+	ShowWindow(childHwnd, SW_SHOW);
 #endif
 }
 
 #ifdef _WIN32
-HWND fe::GLFW3Window::GetNativeWindow() {
-	return glfwGetWin32Window(impl->window);
-}
+HWND fe::GLFW3Window::GetNativeWindow() { return glfwGetWin32Window(impl->window); }
 
-HDC fe::GLFW3Window::GetDrawingContext() {
-	return GetDC(GetNativeWindow());
-}
+HDC fe::GLFW3Window::GetDrawingContext() { return GetDC(GetNativeWindow()); }
 
-HGLRC fe::GLFW3Window::GetOpenGLRenderingContext() {
-	return glfwGetWGLContext(impl->window);
-}
+HGLRC fe::GLFW3Window::GetOpenGLRenderingContext() { return glfwGetWGLContext(impl->window); }
 #endif
 
-#endif // !FE_EXCLUDE_GLFW
+#endif	// !FE_EXCLUDE_GLFW
