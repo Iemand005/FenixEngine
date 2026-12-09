@@ -1,3 +1,5 @@
+set(CMAKE_UNITY_BUILD OFF)
+
 cmake_minimum_required(VERSION 3.15)
 project(EngineRoot)
 
@@ -539,6 +541,7 @@ if(EMSCRIPTEN)
     target_compile_options(Engine PRIVATE -frtti -fno-lto)
     target_link_options(Engine PRIVATE
         $<$<CONFIG:Release>:-Oz>
+        -Wl,--retain-all-symbols
     )
 endif()
 
