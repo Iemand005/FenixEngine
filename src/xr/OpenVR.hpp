@@ -5,6 +5,7 @@
 #include <functional>
 
 #include <glm/glm.hpp>
+#include "IXRDevice.hpp"
 
 #ifdef FE_INCLUDE_OPENVR
 #include <openvr.h>
@@ -13,7 +14,7 @@
 namespace fe {
 	class IRenderDevice;
 
-	class OpenVR {
+	class OpenVR : public IXRDevice {
 	public:
 		enum class Mode { None, Overlay, Scene };
 
@@ -27,7 +28,7 @@ namespace fe {
 		int fboWidth = 0;
 		int fboHeight = 0;
 
-		void Init();
+		void init();
 		void InitOverlay();
 		void CreateOverlayTexture(int width, int height);
 		void CaptureAndSubmit();
