@@ -1,4 +1,5 @@
 
+#include "Log.hpp"
 #ifndef FE_EXCLUDE_GLFW
 
 #include "IWindow.hpp"
@@ -128,7 +129,7 @@ bool fe::GLFW3Window::InitGlfw(std::string title, bool fullscreen, bool tenBit) 
 	EnableVSync();
 
 	if (!gladLoadGLLoader((GLADloadproc)glfwGetProcAddress)) {
-	  std::cout << "Failed to initialize GLAD" << std::endl;
+	  fe::Log("Failed to initialize GLAD");
 	  return false;
 	}
 
