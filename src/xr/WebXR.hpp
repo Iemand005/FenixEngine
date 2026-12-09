@@ -13,7 +13,7 @@ namespace fe {
 		using HandState = OpenXR::HandState;
 		using Button = OpenXR::Button;
 		using InputState = OpenXR::InputState;
-		using GraphicsBinding = OpenXR::GraphicsBinding;
+		using GraphicsBinding = GraphicsBinding;
 		using SwapchainInfo = OpenXR::SwapchainInfo;
 		using View = OpenXR::View;
 		using VulkanRequirements = OpenXR::VulkanRequirements;
