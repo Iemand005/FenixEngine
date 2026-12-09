@@ -76,10 +76,10 @@ LRESULT CALLBACK GlfwLivePumpWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM 
 #endif
 GLFW3Window::GLFW3Window(std::string title, int width, int height, bool hidden, bool fullscreen, WindowOptions options, bool useVulkan) : IWindow(width, height), title(title) {
 	impl = std::make_unique<Impl>();
-	InitGlfw(title, fullscreen);
+	initGlfw(title, fullscreen);
 }
 
-bool GLFW3Window::InitGlfw(std::string title, bool fullscreen, bool tenBit) {
+bool GLFW3Window::initGlfw(std::string title, bool fullscreen, bool tenBit) {
 #ifdef WAYLAND
 	if (glfwPlatformSupported(GLFW_PLATFORM_WAYLAND) && IsWayland())
 		glfwInitHint(GLFW_PLATFORM, GLFW_PLATFORM_WAYLAND);
