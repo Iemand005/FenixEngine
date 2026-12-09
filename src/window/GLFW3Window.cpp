@@ -148,18 +148,15 @@ bool fe::GLFW3Window::InitGlfw(std::string title, bool fullscreen, bool tenBit) 
             self->onAnyKey();
     });
 
-	glfwSetFramebufferSizeCallback(impl->window, [](GLFWwindow* window, int width, int height) {
+	auto sizeCallback = [](GLFWwindow* window, int width, int height) {
 		auto self = static_cast<GLFW3Window*>(glfwGetWindowUserPointer(window));
 
         if (self->onFramebufferResize)
             self->onFramebufferResize(width, height);
-	});
-	glfwSetWindowSizeCallback(impl->window, [](GLFWwindow* window, int width, int height) {
-		auto self = static_cast<GLFW3Window*>(glfwGetWindowUserPointer(window));
+	};
 
-        if (self->onFramebufferResize)
-            self->onFramebufferResize(width, height);
-	});
+	glfwSetFramebufferSizeCallback(impl->window, sizeCallback);
+	glfwSetWindowSizeCallback(impl->window, sizeCallback);
 
 	// glfwGetWindowAttrib(window, GLFW_TOUCH);
 	return true;
