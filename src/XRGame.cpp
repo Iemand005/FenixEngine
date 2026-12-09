@@ -125,7 +125,7 @@ struct fe::XRGame::Impl {
 	bool drawOpenVR = false;
 	bool redrawVRRunning = false;
 	XRDevice input;
-	OpenXR::SwapchainInfo swapchainInfo;
+	xr::OpenXR::SwapchainInfo swapchainInfo;
 #ifdef FE_INCLUDE_WEBXR
 	bool restoreDrawWindow = true;
 #endif
@@ -250,7 +250,7 @@ void XRGame::HandleWebXRSessionEnded() {
 	impl->input.SetSessionActive(false);
 	impl->drawVR = false;
 	drawWindow = impl->restoreDrawWindow;
-	impl->swapchainInfo = OpenXR::SwapchainInfo{};
+	impl->swapchainInfo = xr::OpenXR::SwapchainInfo{};
 }
 #endif
 
@@ -268,7 +268,7 @@ void XRGame::initOpenXR() {
 	return;
 #endif
 #ifndef FE_EXCLUDE_OPENXR
-	OpenXR::GraphicsBinding binding;
+	xr::GraphicsBinding binding;
 	impl->useVulkan = false;
 
 #ifdef XR_USE_GRAPHICS_API_VULKAN
@@ -310,17 +310,17 @@ void XRGame::initOpenXR() {
 #else
 		const char* videoDriver = SDL_GetCurrentVideoDriver();
 		if (videoDriver && SDL_strcmp(videoDriver, "wayland") == 0) {
-			binding.windowSystem = OpenXR::GraphicsBinding::WindowSystem::Wayland;
+			binding.windowSystem = xr::GraphicsBinding::WindowSystem::Wayland;
 			binding.display = window->GetWaylandDisplay();
 		} else if (videoDriver && SDL_strcmp(videoDriver, "x11") == 0) {
-			binding.windowSystem = OpenXR::GraphicsBinding::WindowSystem::X11;
+			binding.windowSystem = xr::GraphicsBinding::WindowSystem::X11;
 			Display* display = glXGetCurrentDisplay();
 			if (!display)
 				display = static_cast<Display*>(window->GetX11Display());
 			GLXContext context = glXGetCurrentContext();
 			GLXDrawable drawable = glXGetCurrentDrawable();
 			if (display && context && drawable) {
-				binding.windowSystem = OpenXR::GraphicsBinding::WindowSystem::X11;
+				binding.windowSystem = xr::GraphicsBinding::WindowSystem::X11;
 				binding.display = display;
 				binding.context = context;
 				binding.drawable = static_cast<uintptr_t>(drawable);
@@ -474,7 +474,7 @@ void XRGame::DestroyXR() {
 	}
 
 	impl->input.Shutdown();
-	impl->swapchainInfo = OpenXR::SwapchainInfo{};
+	impl->swapchainInfo = xr::OpenXR::SwapchainInfo{};
 
 	#ifdef FE_INCLUDE_OPENVR
 	if (openVR && openVR->mode == OpenVR::Mode::Scene) {

@@ -16,14 +16,11 @@ namespace fe { class OpenVR; }
 
 namespace fe {
 
-#ifndef FE_INCLUDE_WEBXR
-	class OpenXR;
-#endif
-
 #ifdef FE_INCLUDE_WEBXR
 	using XRDevice = xr::WebXR;
 #else
-	using XRDevice = OpenXR;
+	namespace xr { class OpenXR; }
+	using XRDevice = xr::OpenXR;
 #endif
 
 	struct XRGameOptions : RendererOptions {

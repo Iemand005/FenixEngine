@@ -31,8 +31,8 @@ void VulkanDevice::CreateInstance(IWindow *window) {
 
 #ifndef FE_EXCLUDE_OPENXR
 	if (preferOpenXRDevice_) {
-		OpenXR::VulkanRequirements requirements;
-		if (OpenXR::GetVulkanRequirements(requirements)) {
+		xr::OpenXR::VulkanRequirements requirements;
+		if (xr::OpenXR::GetVulkanRequirements(requirements)) {
 			openXRRequirementsAvailable_ = true;
 			const auto hasExtension = [&extensionNames](const std::string& name) {
 				return std::find(extensionNames.begin(), extensionNames.end(), name) != extensionNames.end();
@@ -98,7 +98,7 @@ void VulkanDevice::PickPhysicalDevice() {
 #ifndef FE_EXCLUDE_OPENXR
 	if (preferOpenXRDevice_ && openXRRequirementsAvailable_) {
 		void* runtimeDevice = nullptr;
-		if (OpenXR::GetVulkanGraphicsDevice(_instance, runtimeDevice))
+		if (xr::OpenXR::GetVulkanGraphicsDevice(_instance, runtimeDevice))
 			openXRDevice = reinterpret_cast<VkPhysicalDevice>(runtimeDevice);
 	}
 #endif

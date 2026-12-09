@@ -182,6 +182,7 @@ set(SOURCE_FILES
 	src/accessories/Aura.cpp
 	src/Android.cpp
 	src/components/Drone.cpp
+	src/components/TunnelGenerator.cpp
 	src/EditableGame.cpp
 	src/engine.cpp
 	src/Game.cpp
@@ -207,7 +208,7 @@ if(EMSCRIPTEN AND FE_INCLUDE_WEBXR)
 	list(APPEND SOURCE_FILES src/xr/WebXR.cpp)
 endif()
 
-set_source_files_properties(src/components/Drone.cpp PROPERTIES
+set_source_files_properties(src/components/Drone.cpp src/components/TunnelGenerator.cpp PROPERTIES
 	SKIP_UNITY_BUILD_INCLUSION ON
 )
 
