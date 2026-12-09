@@ -9,6 +9,8 @@
 #include <glm/glm.hpp>
 #include <glm/gtc/quaternion.hpp>
 
+#include "IXRDevice.hpp"
+
 #ifndef XR_EXTENSION_PROTOTYPES
 #define XR_EXTENSION_PROTOTYPES
 #endif
@@ -53,7 +55,7 @@ typedef struct __GLXcontextRec* GLXContext;
 
 namespace fe {
 
-	class OpenXR {
+	class OpenXR : public IXRDevice {
 	public:
 		enum class Hand {
 			Left,
