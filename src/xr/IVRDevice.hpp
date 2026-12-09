@@ -1,6 +1,6 @@
 namespace fe {
 
 	class IXRDevice {
-		
-	}
+
+	};
 }
