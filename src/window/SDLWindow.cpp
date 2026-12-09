@@ -1,6 +1,7 @@
 
 #include "IWindow.hpp"
 #include "Joystick.hpp"
+#include "Log.hpp"
 #ifdef _WIN32
 #include <windows.h>
 #elif !defined(EMSCRIPTEN) && !defined(__ANDROID__)
@@ -470,7 +471,7 @@ bool fe::SDLWindow::LiveResizePump() {
 	} catch (const std::exception& e) {
 		std::cerr << "[SDLWindow] Exception in live resize pump: " << e.what() << std::endl;
 	} catch (...) {
-		std::cerr << "[SDLWindow] Unknown exception in live resize pump" << std::endl;
+		fe::LogError("[SDLWindow] Unknown exception in live resize pump");
 	}
 	return true;
 #else

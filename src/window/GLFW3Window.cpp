@@ -119,7 +119,7 @@ bool fe::GLFW3Window::InitGlfw(std::string title, bool fullscreen, bool tenBit) 
 
 	impl->window = glfwCreateWindow(width, height, title.c_str(), monitor, NULL);
 	if (impl->window == NULL) {
-		fe::Log("Failed to create GLFW window");
+		fe::LogError("Failed to create GLFW window");
 		glfwTerminate();
 		return false;
 	}
@@ -128,7 +128,7 @@ bool fe::GLFW3Window::InitGlfw(std::string title, bool fullscreen, bool tenBit) 
 	EnableVSync();
 
 	if (!gladLoadGLLoader((GLADloadproc)glfwGetProcAddress)) {
-		fe::Log("Failed to initialize GLAD");
+		fe::LogError("Failed to initialize GLAD");
 		return false;
 	}
 
