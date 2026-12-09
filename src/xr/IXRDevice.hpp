@@ -1,3 +1,5 @@
+#include <cstdint>
+
 namespace fe {
 
 	struct GraphicsBinding {
