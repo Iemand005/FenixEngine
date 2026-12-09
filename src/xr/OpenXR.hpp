@@ -53,7 +53,7 @@ typedef struct __GLXcontextRec* GLXContext;
 #include <openxr/openxr_platform.h>
 #endif
 
-namespace fe {
+namespace fe::xr {
 
 	class OpenXR : public IXRDevice {
 	public:

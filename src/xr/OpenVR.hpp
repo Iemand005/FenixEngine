@@ -11,7 +11,7 @@
 #include <openvr.h>
 #endif
 
-namespace fe {
+namespace fe::xr {
 	class IRenderDevice;
 
 	class OpenVR : public IXRDevice {
