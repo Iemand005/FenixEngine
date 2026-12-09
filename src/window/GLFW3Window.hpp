@@ -13,8 +13,6 @@
 
 #include <GLFW/glfw3.h>
 #include <GLFW/glfw3native.h>
-#include <iostream>
-#include <memory>
 #include <functional>
 #include "IWindow.hpp"
 
@@ -40,10 +38,10 @@ public:
 
 	void* GetWindow();
 
-	void GetMousePosition(double *x, double *y);
+	void GetMousePosition(double *x, double *y) override;
 
-	bool shouldClose();
-	void PrepareClose();
+	bool shouldClose() override;
+	void PrepareClose() override;
 
 	double GetTime() override;
 
