@@ -21,7 +21,7 @@ namespace fe {
 #endif
 
 #ifdef FE_INCLUDE_WEBXR
-	using XRDevice = WebXR;
+	using XRDevice = xr::WebXR;
 #else
 	using XRDevice = OpenXR;
 #endif

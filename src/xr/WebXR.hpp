@@ -6,7 +6,7 @@
 #ifdef FE_INCLUDE_WEBXR
 namespace fe::xr {
 
-	class WebXR {
+	class WebXR : public IXRDevice {
 	public:
 		using Hand = OpenXR::Hand;
 		using ControllerPose = OpenXR::ControllerPose;
