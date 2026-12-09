@@ -27,7 +27,7 @@ namespace fe::xr {
 
 	class IXRDevice {
 public:
-		virtual bool init(const GraphicsBinding& binding);
+		virtual bool init(const GraphicsBinding& binding) = 0;
 		virtual ~IXRDevice() = default;
 	};
 }
