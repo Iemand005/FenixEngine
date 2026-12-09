@@ -1,8 +1,10 @@
 #pragma once
+
+#include "IXRDevice.hpp"
 #include "OpenXR.hpp"
 
 #ifdef FE_INCLUDE_WEBXR
-namespace fe {
+namespace fe::xr {
 
 	class WebXR {
 	public:
