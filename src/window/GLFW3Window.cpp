@@ -136,9 +136,8 @@ bool fe::GLFW3Window::InitGlfw(std::string title, bool fullscreen, bool tenBit) 
 
 
 	glfwSetCursorPosCallback(impl->window, [](GLFWwindow* window, double xPos, double yPos) {
-		if (!(glfwGetInputMode(window, GLFW_CURSOR) == GLFW_CURSOR_DISABLED)) {
+		if (!(glfwGetInputMode(window, GLFW_CURSOR) == GLFW_CURSOR_DISABLED))
 			return;
-		}
 	});
 
 	glfwSetKeyCallback(impl->window, [](GLFWwindow* window, int key, int scancode, int action, int mods) {
@@ -283,7 +282,6 @@ void GLFW3Window::UnbindGLContext() const {
 
 fe::VulkanExtensions fe::GLFW3Window::GetVulkanExtensions() {
 	VulkanExtensions exts;
-	uint32_t glfwExtensionCount = 0;
 	exts.extensions = glfwGetRequiredInstanceExtensions(&exts.extensionCount);
 	return exts;
 }
