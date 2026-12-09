@@ -2,7 +2,7 @@
 
 #include <cstdint>
 
-namespace fe {
+namespace fe::xr {
 
 	struct GraphicsBinding {
 		enum class WindowSystem {
