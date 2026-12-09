@@ -37,7 +37,7 @@ constexpr wchar_t kGlfwLivePumpProp[] = L"FenixGLFWGlfwLivePumpHost";
 constexpr UINT_PTR kGlfwLivePumpTimerId = 0x4646;
 
 struct GlfwLivePumpHost {
-	fe::GLFW3Window* window = nullptr;
+	GLFW3Window* window = nullptr;
 	WNDPROC originalProc = nullptr;
 };
 
@@ -46,7 +46,7 @@ LRESULT CALLBACK GlfwLivePumpWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM 
 	WNDPROC original = host ? host->originalProc : (WNDPROC)GetWindowLongPtrW(hwnd, GWLP_WNDPROC);
 	LRESULT result = CallWindowProcW(original, hwnd, msg, wParam, lParam);
 
-	fe::GLFW3Window* window = host ? host->window : nullptr;
+	GLFW3Window* window = host ? host->window : nullptr;
 	if (!window) return result;
 
 	switch (msg) {
@@ -74,12 +74,12 @@ LRESULT CALLBACK GlfwLivePumpWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM 
 
 }  // namespace
 #endif
-fe::GLFW3Window::GLFW3Window(std::string title, int width, int height, bool hidden, bool fullscreen, WindowOptions options, bool useVulkan) : IWindow(width, height), title(title) {
+GLFW3Window::GLFW3Window(std::string title, int width, int height, bool hidden, bool fullscreen, WindowOptions options, bool useVulkan) : IWindow(width, height), title(title) {
 	impl = std::make_unique<Impl>();
 	InitGlfw(title, fullscreen);
 }
 
-bool fe::GLFW3Window::InitGlfw(std::string title, bool fullscreen, bool tenBit) {
+bool GLFW3Window::InitGlfw(std::string title, bool fullscreen, bool tenBit) {
 #ifdef WAYLAND
 	if (glfwPlatformSupported(GLFW_PLATFORM_WAYLAND)) {
 		glfwInitHint(GLFW_PLATFORM, GLFW_PLATFORM_WAYLAND);
@@ -119,7 +119,7 @@ bool fe::GLFW3Window::InitGlfw(std::string title, bool fullscreen, bool tenBit) 
 
 	impl->window = glfwCreateWindow(width, height, title.c_str(), monitor, NULL);
 	if (impl->window == NULL) {
-		fe::LogError("Failed to create GLFW window");
+		LogError("Failed to create GLFW window");
 		glfwTerminate();
 		return false;
 	}
@@ -128,7 +128,7 @@ bool fe::GLFW3Window::InitGlfw(std::string title, bool fullscreen, bool tenBit) 
 	EnableVSync();
 
 	if (!gladLoadGLLoader((GLADloadproc)glfwGetProcAddress)) {
-		fe::LogError("Failed to initialize GLAD");
+		LogError("Failed to initialize GLAD");
 		return false;
 	}
 
@@ -157,15 +157,15 @@ bool fe::GLFW3Window::InitGlfw(std::string title, bool fullscreen, bool tenBit) 
 	return true;
 }
 
-void* fe::GLFW3Window::GetWindow() { return impl->window; }
+void* GLFW3Window::GetWindow() { return impl->window; }
 
-void fe::GLFW3Window::StartMouseCapture() { glfwSetInputMode(impl->window, GLFW_CURSOR, GLFW_CURSOR_DISABLED); }
+void GLFW3Window::StartMouseCapture() { glfwSetInputMode(impl->window, GLFW_CURSOR, GLFW_CURSOR_DISABLED); }
 
-void fe::GLFW3Window::StopMouseCapture() { glfwSetInputMode(impl->window, GLFW_CURSOR, GLFW_CURSOR_NORMAL); }
+void GLFW3Window::StopMouseCapture() { glfwSetInputMode(impl->window, GLFW_CURSOR, GLFW_CURSOR_NORMAL); }
 
-void fe::GLFW3Window::SwapBuffers() const { glfwSwapBuffers(impl->window); }
+void GLFW3Window::SwapBuffers() const { glfwSwapBuffers(impl->window); }
 
-void fe::GLFW3Window::Destroy() {
+void GLFW3Window::Destroy() {
 #if defined(_WIN32)
 	if (impl->window) {
 		HWND hwnd = GetNativeWindow();
@@ -181,7 +181,7 @@ void fe::GLFW3Window::Destroy() {
 	glfwTerminate();
 }
 
-void fe::GLFW3Window::EnableLiveResizePump() {
+void GLFW3Window::EnableLiveResizePump() {
 #if defined(_WIN32)
 	HWND hwnd = GetNativeWindow();
 	if (!hwnd) return;
@@ -194,7 +194,7 @@ void fe::GLFW3Window::EnableLiveResizePump() {
 #endif
 }
 
-bool fe::GLFW3Window::LiveResizePump() {
+bool GLFW3Window::LiveResizePump() {
 #if defined(_WIN32)
 	unsigned long long now = GetTickCount64();
 	if (now - impl->lastLivePumpTick < 16) return false;
@@ -207,65 +207,65 @@ bool fe::GLFW3Window::LiveResizePump() {
 #endif
 }
 
-fe::GLFW3Window::~GLFW3Window() { Destroy(); }
+GLFW3Window::~GLFW3Window() { Destroy(); }
 
-void fe::GLFW3Window::GetMousePosition(double* x, double* y) { glfwGetCursorPos(impl->window, x, y); }
+void GLFW3Window::GetMousePosition(double* x, double* y) { glfwGetCursorPos(impl->window, x, y); }
 
-bool fe::GLFW3Window::shouldClose() { return glfwWindowShouldClose(impl->window); }
+bool GLFW3Window::shouldClose() { return glfwWindowShouldClose(impl->window); }
 
-double fe::GLFW3Window::GetTime() { return glfwGetTime(); }
+double GLFW3Window::GetTime() { return glfwGetTime(); }
 
-WindowSize fe::GLFW3Window::GetFramebufferSize() const {
+WindowSize GLFW3Window::GetFramebufferSize() const {
 	WindowSize size;
 	glfwGetFramebufferSize(impl->window, &size.width, &size.height);
 	return size;
 }
 
-void fe::GLFW3Window::GetFramebufferSize(int* width, int* height) { glfwGetFramebufferSize(impl->window, width, height); }
+void GLFW3Window::GetFramebufferSize(int* width, int* height) { glfwGetFramebufferSize(impl->window, width, height); }
 
-bool fe::GLFW3Window::HideMouse() {
+bool GLFW3Window::HideMouse() {
 	glfwSetInputMode(impl->window, GLFW_CURSOR, GLFW_CURSOR_HIDDEN);
 	return true;
 }
 
-void fe::GLFW3Window::Show() {
+void GLFW3Window::Show() {
 	glfwShowWindow(impl->window);
 	glfwFocusWindow(impl->window);
 }
 
-void fe::GLFW3Window::Hide() { glfwHideWindow(impl->window); }
+void GLFW3Window::Hide() { glfwHideWindow(impl->window); }
 
-void fe::GLFW3Window::SetTitle(const char* title) { glfwSetWindowTitle(impl->window, title); }
+void GLFW3Window::SetTitle(const char* title) { glfwSetWindowTitle(impl->window, title); }
 
-void fe::GLFW3Window::SetFullscreen(bool enabled) {
+void GLFW3Window::SetFullscreen(bool enabled) {
 	GLFWmonitor* monitor = glfwGetPrimaryMonitor();
 	const GLFWvidmode* mode = glfwGetVideoMode(monitor);
 
 	glfwSetWindowMonitor(impl->window, monitor, 0, 0, mode->width, mode->height, mode->refreshRate);
 }
 
-void fe::GLFW3Window::goBorderlessFullscreen() {}
+void GLFW3Window::goBorderlessFullscreen() {}
 
 void GLFW3Window::MakeCurrentGLContext() const { glfwMakeContextCurrent(impl->window); }
 
 void GLFW3Window::UnbindGLContext() const { glfwMakeContextCurrent(NULL); }
 
-fe::VulkanExtensions fe::GLFW3Window::GetVulkanExtensions() {
+VulkanExtensions GLFW3Window::GetVulkanExtensions() {
 	VulkanExtensions exts;
 	exts.extensions = glfwGetRequiredInstanceExtensions(&exts.extensionCount);
 	return exts;
 }
 
-void* fe::GLFW3Window::CreateVulkanSurface(void* instance) {
+void* GLFW3Window::CreateVulkanSurface(void* instance) {
 	// if (glfwCreateWindowSurface(instance, impl->window, nullptr, &surface_) != VK_SUCCESS) {
 	// 	throw std::runtime_error("Failed to create window surface.");
 	// }
 	return nullptr;
 }
 
-void fe::GLFW3Window::PrepareClose() { glfwSetWindowShouldClose(impl->window, true); }
+void GLFW3Window::PrepareClose() { glfwSetWindowShouldClose(impl->window, true); }
 
-void fe::GLFW3Window::AttachToNativeParent(void* parent) {
+void GLFW3Window::AttachToNativeParent(void* parent) {
 #ifdef _WIN32
 	HWND parentHwnd = (HWND)parent;
 
@@ -289,11 +289,11 @@ void fe::GLFW3Window::AttachToNativeParent(void* parent) {
 }
 
 #ifdef _WIN32
-HWND fe::GLFW3Window::GetNativeWindow() { return glfwGetWin32Window(impl->window); }
+HWND GLFW3Window::GetNativeWindow() { return glfwGetWin32Window(impl->window); }
 
-HDC fe::GLFW3Window::GetDrawingContext() { return GetDC(GetNativeWindow()); }
+HDC GLFW3Window::GetDrawingContext() { return GetDC(GetNativeWindow()); }
 
-HGLRC fe::GLFW3Window::GetOpenGLRenderingContext() { return glfwGetWGLContext(impl->window); }
+HGLRC GLFW3Window::GetOpenGLRenderingContext() { return glfwGetWGLContext(impl->window); }
 #endif
 
 #endif	// !FE_EXCLUDE_GLFW
