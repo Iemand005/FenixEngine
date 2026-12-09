@@ -7,7 +7,7 @@
 #define WIN32_LEAN_AND_MEAN
 #define NOMINMAX
 
-#include <windows.h>
+#include <Windows.h>
 
 #endif
 
@@ -85,7 +85,7 @@ bool fe::GLFW3Window::InitGlfw(std::string title, bool fullscreen, bool tenBit) 
 	if (glfwPlatformSupported(GLFW_PLATFORM_WAYLAND)) {
 		glfwInitHint(GLFW_PLATFORM, GLFW_PLATFORM_WAYLAND);
 	} else {
-		std::cerr << "No Wayland Support" << std::endl;
+		fe::Log("No Wayland Support");
 	}
 #endif
 
@@ -120,7 +120,7 @@ bool fe::GLFW3Window::InitGlfw(std::string title, bool fullscreen, bool tenBit) 
 
 	impl->window = glfwCreateWindow(width, height, title.c_str(), monitor, NULL);
 	if (impl->window == NULL) {
-		std::cout << "Failed to create GLFW window" << std::endl;
+		fe::Log("Failed to create GLFW window");
 		glfwTerminate();
 		return false;
 	}
@@ -300,7 +300,6 @@ void fe::GLFW3Window::PrepareClose() {
 
 void fe::GLFW3Window::AttachToNativeParent(void *parent) {
 #ifdef _WIN32
-#include <Windows.h>
     HWND parentHwnd = (HWND)parent;
 
     HWND childHwnd = glfwGetWin32Window(impl->window);
