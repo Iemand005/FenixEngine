@@ -534,12 +534,11 @@ if(EMSCRIPTEN)
         $<$<CONFIG:Debug>:-g -gsource-map>
     )
     target_compile_options(Engine PRIVATE
-        $<$<CONFIG:Release>:-Oz -flto>
+        $<$<CONFIG:Release>:-Oz>
     )
-    target_compile_options(Engine PRIVATE -frtti)
+    target_compile_options(Engine PRIVATE -frtti -fno-lto)
     target_link_options(Engine PRIVATE
-        $<$<CONFIG:Release>:-Oz -flto>
-        -Wl,--no-gc-sections
+        $<$<CONFIG:Release>:-Oz>
     )
 endif()
 

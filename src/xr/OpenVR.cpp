@@ -35,8 +35,6 @@ static glm::mat4 Hmd44ToGlm(const vr::HmdMatrix44_t& m) {
 // ---------------------------------------------------------------------------
 // Legacy overlay methods (untouched)
 // ---------------------------------------------------------------------------
-OpenVR::~OpenVR() = default;
-
 void OpenVR::init() {
 	std::cout << "Initializing OpenVR..." << std::endl;
 }
