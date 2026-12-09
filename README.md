@@ -13,9 +13,10 @@ Supports (Tested)
 - Windows 10+ (Windows 7 support expermental)
 - Quest Horizon OS
 
-VR Backends;
-- OpenXR (Optional)
-- OpenVR (Can render to panels and stuff in SteamVR overlays, optional)
+VR Backends (Optional)
+- OpenXR
+- WebXR
+- OpenVR (Can render to panels and stuff in SteamVR overlays, OpenVR immersive mode is not implemented yet)
 
 Graphics APIs:
 - OpenGL (3.3.0+)
