@@ -17,6 +17,7 @@ namespace fe::xr {
 	class OpenVR : public IXRDevice {
 	public:
 		enum class Mode { None, Overlay, Scene };
+		~OpenVR();
 
 		Mode mode = Mode::None;
 

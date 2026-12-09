@@ -115,8 +115,6 @@ add_definitions(-D_ENABLE_EXTENDED_ALIGNED_STORAGE)
 if (NOT FE_EXCLUDE_VULKAN)
     find_package(Vulkan REQUIRED)
     add_definitions(-DFE_HAS_VULKAN)
-else()
-    add_definitions(-DFE_EXCLUDE_VULKAN)
 endif()
 
 if (EMSCRIPTEN)
@@ -538,8 +536,10 @@ if(EMSCRIPTEN)
     target_compile_options(Engine PRIVATE
         $<$<CONFIG:Release>:-Oz -flto>
     )
+    target_compile_options(Engine PRIVATE -frtti)
     target_link_options(Engine PRIVATE
         $<$<CONFIG:Release>:-Oz -flto>
+        -Wl,--no-gc-sections
     )
 endif()
 
