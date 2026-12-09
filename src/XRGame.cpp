@@ -264,7 +264,7 @@ const XRDevice& XRGame::GetOpenXR() const {
 
 void XRGame::initOpenXR() {
 #ifdef FE_INCLUDE_WEBXR
-	impl->input.Initialize({});
+	impl->input.init({});
 	return;
 #endif
 #ifndef FE_EXCLUDE_OPENXR
@@ -340,7 +340,7 @@ void XRGame::initOpenXR() {
 		binding.useVulkan ? 1 : 0, static_cast<int>(binding.windowSystem), binding.display,
 		binding.context, static_cast<unsigned long long>(binding.drawable));
 
-	if (!impl->input.Initialize(binding))
+	if (!impl->input.init(binding))
 		fe::LogWarning("OpenXR initialization failed");
 #endif
 }

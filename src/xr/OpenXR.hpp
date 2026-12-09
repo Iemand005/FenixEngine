@@ -182,7 +182,7 @@ namespace fe {
 		OpenXR(const OpenXR&) = delete;
 		OpenXR& operator=(const OpenXR&) = delete;
 
-		bool Initialize(const GraphicsBinding& binding);
+		bool init(const GraphicsBinding& binding);
 		static bool GetVulkanRequirements(VulkanRequirements& requirements);
 		static bool GetVulkanGraphicsDevice(void* vulkanInstance, void*& physicalDevice);
 		bool IsInstanceValid() const;

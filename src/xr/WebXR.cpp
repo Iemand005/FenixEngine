@@ -102,7 +102,7 @@ namespace fe {
 	WebXR::WebXR() : impl(std::make_unique<Impl>()) {}
 	WebXR::~WebXR() = default;
 
-	bool WebXR::Initialize(const GraphicsBinding&) {
+	bool WebXR::init(const GraphicsBinding&) {
 		FE_WebXR_Js_CheckSupport();
 		return true;
 	}

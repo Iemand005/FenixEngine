@@ -617,7 +617,7 @@ namespace fe {
 #endif
 	}
 
-	bool OpenXR::Initialize(const GraphicsBinding& binding) {
+	bool OpenXR::init(const GraphicsBinding& binding) {
 #ifndef FE_EXCLUDE_OPENXR
 		Shutdown();
 		auto initializationFailed = [this]() {
