@@ -1,7 +1,7 @@
 
 #include "IWindow.hpp"
 #include "Joystick.hpp"
-#include "Log.hpp"
+#include "../Log.hpp"
 #ifdef _WIN32
 #include <windows.h>
 #elif !defined(EMSCRIPTEN) && !defined(__ANDROID__)

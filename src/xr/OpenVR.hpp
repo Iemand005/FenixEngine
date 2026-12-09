@@ -28,7 +28,7 @@ namespace fe {
 		int fboWidth = 0;
 		int fboHeight = 0;
 
-		void init(const GraphicsBinding& binding) override;
+		bool init(const GraphicsBinding& binding) override;
 		void InitOverlay();
 		void CreateOverlayTexture(int width, int height);
 		void CaptureAndSubmit();
