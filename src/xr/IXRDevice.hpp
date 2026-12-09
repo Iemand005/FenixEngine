@@ -27,6 +27,6 @@ namespace fe {
 
 	class IXRDevice {
 
-		virtual void init();
+		virtual void init(const GraphicsBinding& binding);
 	};
 }

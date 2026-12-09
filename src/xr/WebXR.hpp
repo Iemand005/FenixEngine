@@ -24,7 +24,7 @@ namespace fe {
 		WebXR(const WebXR&) = delete;
 		WebXR& operator=(const WebXR&) = delete;
 
-		bool init(const GraphicsBinding& binding);
+		bool init(const GraphicsBinding& binding) override;
 		static bool GetVulkanRequirements(VulkanRequirements& requirements);
 		static bool GetVulkanGraphicsDevice(void* vulkanInstance, void*& physicalDevice);
 		bool IsInstanceValid() const;
