@@ -81,9 +81,9 @@ GLFW3Window::GLFW3Window(std::string title, int width, int height, bool hidden, 
 
 bool GLFW3Window::InitGlfw(std::string title, bool fullscreen, bool tenBit) {
 #ifdef WAYLAND
-	if (glfwPlatformSupported(GLFW_PLATFORM_WAYLAND) && IsWayland()) {
+	if (glfwPlatformSupported(GLFW_PLATFORM_WAYLAND) && IsWayland())
 		glfwInitHint(GLFW_PLATFORM, GLFW_PLATFORM_WAYLAND);
-	} else
+	else
 #endif
 	{
 		Log("No Wayland Support");
