@@ -75,6 +75,9 @@ namespace fe {
 		XRGame(XRGameOptions optioins);
 		~XRGame();
 
+		// Debug UI visibility, toggled by F3. Shared between engine and game.
+		bool showDebugUI = false;
+
 		bool IsInstanceValid();
 		XRDevice& GetOpenXR();
 		const XRDevice& GetOpenXR() const;
@@ -88,8 +91,8 @@ namespace fe {
 		void DisableVR();
 		void LaunchVR();
 		void ToggleXR();
-		virtual void ToggleDebugUI() {}
-		virtual bool IsDebugUIVisible() const { return false; }
+		virtual void ToggleDebugUI() { showDebugUI = !showDebugUI; }
+		virtual bool IsDebugUIVisible() const { return showDebugUI; }
 
 		bool IsPassthroughSupported() const;
 		bool IsPassthroughEnabled() const;
