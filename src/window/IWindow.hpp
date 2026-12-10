@@ -1,5 +1,7 @@
 #pragma once
 
+#include <cstdlib>
+#include <cstring>
 #include <functional>
 #include <string>
 
@@ -22,7 +24,7 @@ namespace fe {
 	inline bool IsWayland() {
 #ifndef _WIN32
 		const char* session = std::getenv("XDG_SESSION_TYPE");
-		if (session && strcmp(session, "wayland") == 0)
+		if (session && std::strcmp(session, "wayland") == 0)
 			return true;
 
 		const char* wayland_display = std::getenv("WAYLAND_DISPLAY");
@@ -62,6 +64,7 @@ public:
 		MouseMoveDelegate mouseMoveEvent;
 
 		IWindow(int width, int height) : width(width), height(height) {}
+		virtual ~IWindow() = default;
 
 		virtual bool shouldClose() { return _shouldClose; }
 
