@@ -367,7 +367,13 @@ void OpenGLRenderDevice::UploadBuffers(IGPUBuffers* buffers,
 
 	GLenum err = glGetError();
 	if (err != GL_NO_ERROR) {
-		std::cerr << "[GL ERROR] UploadBuffers: 0x" << std::hex << err << std::dec << std::endl;
+		static uint32_t s_uploadErrCount = 0;
+		if (s_uploadErrCount < 3) {
+			std::cerr << "[GL ERROR] UploadBuffers: 0x" << std::hex << err << std::dec << std::endl;
+		}
+		++s_uploadErrCount;
+		// Drain any queued errors to avoid repeated logs from stale state.
+		while (glGetError() != GL_NO_ERROR) {}
 	}
 }
 
