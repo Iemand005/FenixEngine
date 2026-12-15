@@ -341,6 +341,14 @@ namespace fe {
 		const int gripPressedMask = static_cast<int>(ReadFloat(data, count, 71 + trailingDataOffset));
 		impl->gripPressed[0] = Bit(gripPressedMask, 0) != 0;
 		impl->gripPressed[1] = Bit(gripPressedMask, 1) != 0;
+		// Optional analog grip values (0..1). Older JS payloads omit these.
+		if (count > 81 + trailingDataOffset) {
+			input.leftGripValue = std::clamp(ReadFloat(data, count, 80 + trailingDataOffset), 0.0f, 1.0f);
+			input.rightGripValue = std::clamp(ReadFloat(data, count, 81 + trailingDataOffset), 0.0f, 1.0f);
+		} else {
+			input.leftGripValue = impl->gripHeld[0] ? 1.0f : 0.0f;
+			input.rightGripValue = impl->gripHeld[1] ? 1.0f : 0.0f;
+		}
 
 		impl->viewports[0] = glm::ivec4(
 			static_cast<int>(ReadFloat(data, count, 72 + trailingDataOffset)),
@@ -368,3 +376,4 @@ namespace fe {
 
 }
 #endif
+
