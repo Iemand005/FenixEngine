@@ -186,10 +186,6 @@ set(SOURCE_FILES
 	src/EditableGame.cpp
 	src/engine.cpp
 	src/Game.cpp
-	src/Graphics/OpenGLGPUBuffers.cpp
-	src/Graphics/OpenGLGPUTexture.cpp
-	src/Graphics/OpenGLRenderDevice.cpp
-	src/ImageLoader.cpp
 	src/Mesh.cpp
 	src/common/Chunk.cpp
 	src/common/ChunkManager.cpp
@@ -216,8 +212,12 @@ set(RENDERER_SOURCES
 	src/Renderer.cpp
 	src/window/SDLWindow.cpp
 	src/window/GLFW3Window.cpp
+	src/Graphics/OpenGLGPUBuffers.cpp
+	src/Graphics/OpenGLGPUTexture.cpp
+	src/Graphics/OpenGLRenderDevice.cpp
 	src/Graphics/VulkanRenderDevice.cpp
 	src/Graphics/VulkanDevice.cpp
+	src/ImageLoader.cpp
 	src/ModelLoader.cpp
 )
 
