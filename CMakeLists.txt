@@ -164,7 +164,36 @@ if (NOT EMSCRIPTEN AND NOT FE_EXCLUDE_KISSFFT)
 endif()
 
 if (FE_INCLUDE_OPENVR)
-	add_subdirectory(${EXTERNAL_DIR}/openvr ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/openvr)
+	include(FetchContent)
+	FetchContent_Declare(openvr
+		GIT_REPOSITORY https://github.com/ValveSoftware/openvr.git
+		GIT_TAG        v2.5.1
+		GIT_SHALLOW    TRUE
+		SOURCE_SUBDIR  do_not_build   # nonexistent: download only
+	)
+	FetchContent_MakeAvailable(openvr)
+
+	add_library(OpenVR SHARED IMPORTED)
+	target_include_directories(OpenVR INTERFACE "${openvr_SOURCE_DIR}/headers")
+
+	if(WIN32)
+		if(CMAKE_SIZEOF_VOID_P EQUAL 8)
+			set_target_properties(OpenVR PROPERTIES
+				IMPORTED_IMPLIB   "${openvr_SOURCE_DIR}/lib/win64/openvr_api.lib"
+				IMPORTED_LOCATION "${openvr_SOURCE_DIR}/bin/win64/openvr_api.dll")
+		else()
+			set_target_properties(OpenVR PROPERTIES
+				IMPORTED_IMPLIB   "${openvr_SOURCE_DIR}/lib/win32/openvr_api.lib"
+				IMPORTED_LOCATION "${openvr_SOURCE_DIR}/bin/win32/openvr_api.dll")
+		endif()
+	elseif(APPLE)
+		set_target_properties(OpenVR PROPERTIES
+			IMPORTED_LOCATION "${openvr_SOURCE_DIR}/bin/osx32/libopenvr_api.dylib")
+	else()
+		set_target_properties(OpenVR PROPERTIES
+			IMPORTED_LOCATION "${openvr_SOURCE_DIR}/bin/linux64/libopenvr_api.so")
+	endif()
+
 	add_compile_definitions(FE_INCLUDE_OPENVR)
 endif()
 
@@ -481,20 +510,12 @@ if(NOT EMSCRIPTEN AND NOT FE_EXCLUDE_KISSFFT)
 endif()
 
 if(FE_INCLUDE_OPENVR)
-	target_include_directories(Engine PRIVATE "${EXTERNAL_DIR}/openvr/headers")
+	target_link_libraries(Engine PRIVATE OpenVR)
 
 	if(WIN32)
-		if(CMAKE_SIZEOF_VOID_P EQUAL 8)
-			target_link_libraries(Engine PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/${EXTERNAL_DIR}/openvr/lib/win64/openvr_api.lib")
-			set(OPENVR_DLL "${CMAKE_CURRENT_SOURCE_DIR}/${EXTERNAL_DIR}/openvr/bin/win64/openvr_api.dll")
-		else()
-			target_link_libraries(Engine PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/${EXTERNAL_DIR}/openvr/lib/win32/openvr_api.lib")
-			set(OPENVR_DLL "${CMAKE_CURRENT_SOURCE_DIR}/${EXTERNAL_DIR}/openvr/bin/win32/openvr_api.dll")
-		endif()
-
 		add_custom_command(TARGET Engine POST_BUILD
 			COMMAND ${CMAKE_COMMAND} -E copy_if_different
-			"${OPENVR_DLL}"
+			"$<TARGET_FILE:OpenVR>"
 			"$<TARGET_FILE_DIR:Engine>"
 		)
 	endif()
