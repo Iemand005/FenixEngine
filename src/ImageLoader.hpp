@@ -14,6 +14,7 @@ namespace fe {
     class ImageLoader {
     public:
         static ImageData Load(const std::string& filePath, int desiredChannels = 4);
+        static ImageData LoadFromMemory(const unsigned char* bytes, size_t size);
     };
 
 }

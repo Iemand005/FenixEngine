@@ -38,5 +38,20 @@ namespace fe {
 
         return data;
     }
+    
+    ImageData ImageLoader::LoadFromMemory(const unsigned char* bytes, size_t size) {
+        stbi_set_flip_vertically_on_load(false); // glTF UVs expect no flip
+        ImageData data;
+        int w, h, n;
+        unsigned char* pixels = stbi_load_from_memory(bytes, static_cast<int>(size), &w, &h, &n, 4);
+        if (!pixels) return data;
+
+        data.width = w;
+        data.height = h;
+        data.channels = 4;
+        data.pixels.assign(pixels, pixels + w * h * 4);
+        stbi_image_free(pixels);
+        return data;
+    }
 
 }

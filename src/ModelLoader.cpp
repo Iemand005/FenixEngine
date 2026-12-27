@@ -9,7 +9,8 @@
 #include <glm/gtc/type_ptr.hpp>
 #include <glm/gtx/matrix_decompose.hpp>
 
-#include <stb_image.h>
+// #include <stb_image.h>
+#include "ImageLoader.hpp"
 
 #define CGLTF_IMPLEMENTATION
 #include "../../external/cgltf/cgltf.h"
@@ -162,14 +163,8 @@ void ProcessNodeGLTF(cgltf_node* node, fe::Object* parent, fe::Object* modelRoot
 					auto* image = texView->texture->image;
 					if (image->buffer_view) {
 						const uint8_t* raw = static_cast<const uint8_t*>(image->buffer_view->buffer->data) + image->buffer_view->offset;
-						int w, h, n;
-						uint8_t* pixels = stbi_load_from_memory(raw, static_cast<int>(image->buffer_view->size), &w, &h, &n, 4);
-						if (pixels) {
-							ImageData img; img.width = w; img.height = h; img.channels = 4;
-							img.pixels.assign(pixels, pixels + w * h * 4);
-							stbi_image_free(pixels);
-							mesh.loadTexture(img);
-						}
+						ImageData img = ImageLoader::LoadFromMemory(raw, image->buffer_view->size);
+						if (!img.pixels.empty()) mesh.loadTexture(img);
 					}
 					else if (image->uri) {
 						std::filesystem::path glbDir = std::filesystem::path(fileName).parent_path();
