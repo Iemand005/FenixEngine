@@ -78,7 +78,7 @@ namespace {
 
 }
 
-namespace fe {
+namespace fe::xr {
 
 	struct WebXR::Impl {
 		bool supported = false;
