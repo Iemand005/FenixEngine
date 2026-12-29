@@ -3,6 +3,8 @@
 namespace fe {
 	class Audio {
 public:
-				Audio();
+		Audio();
+		
+		loadFile();
 	};
 }
