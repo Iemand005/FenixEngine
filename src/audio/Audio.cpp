@@ -8,5 +8,5 @@ struct Audio::Impl {
 }
 
 Audio::Audio() {
-	ma_engine_init(NULL, &engine);
+	ma_engine_init(NULL, &impl-.engine);
 }

@@ -1,4 +1,5 @@
 
+#include <memory>
 #include <string>
 
 namespace fe {
@@ -9,6 +10,6 @@ public:
 		
 		bool loadFile(std::string path);
 private:
-		Impl impl;
+		std::unique_ptr<Impl> impl;
 	};
 }
