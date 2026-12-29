@@ -136,7 +136,7 @@ endif()
 if (NOT FE_EXCLUDE_GLFW AND NOT EMSCRIPTEN)
 	add_subdirectory(${EXTERNAL_DIR}/glfw ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/glfw)
 endif()
-if (FE_INCLUDE_MINIAUDIO)
+if (FE_INCLUDE_MINIAUDIO AND NOT FE_EXCLUDE_AUDIO)
 	add_subdirectory(${EXTERNAL_DIR}/miniaudio ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/miniaudio)
 endif()
 if (NOT FE_EXCLUDE_JOLT)
@@ -233,6 +233,10 @@ set(SOURCE_FILES
 	src/xr/OpenXR.cpp
 	src/XRGame.cpp
 )
+
+if(FE_INCLUDE_MINIAUDIO AND NOT FE_EXCLUDE_AUDIO)
+	list(APPEND SOURCE_FILES src/audio/Audio.cpp)
+endif()
 
 if(EMSCRIPTEN AND FE_INCLUDE_WEBXR)
 	list(APPEND SOURCE_FILES src/xr/WebXR.cpp)
@@ -503,7 +507,7 @@ if(NOT FE_EXCLUDE_JOLT)
 	target_link_libraries(Engine PUBLIC Jolt::Jolt)
 endif()
 
-if(FE_INCLUDE_MINIAUDIO)
+if(FE_INCLUDE_MINIAUDIO AND NOT FE_EXCLUDE_AUDIO)
 	target_link_libraries(Engine PUBLIC miniaudio)
 endif()
 
