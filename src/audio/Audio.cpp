@@ -14,7 +14,7 @@ Audio::Audio() {
 	ma_engine_init(NULL, &impl->engine);
 }
 
-bool Audio::loadFile(std::string path) {
+void *Audio::loadFile(std::string path) {
 	ma_sound sound;
 	ma_sound_init_from_file(&impl->engine, "sound.wav", MA_SOUND_FLAG_DECODE, NULL, NULL, &sound);
 }
