@@ -7,7 +7,7 @@ using namespace fe;
 
 struct fe::Audio::Impl {
 	ma_engine engine;
-}
+};
 
 Audio::Audio() {
 	this->impl = std::make_unique<Impl>();
@@ -16,7 +16,7 @@ Audio::Audio() {
 
 ma_sound Audio::loadFile(std::string path) {
 	ma_sound sound;
-	ma_sound_init_from_file(&impl->engine, "sound.wav", MA_SOUND_FLAG_DECODE, NULL, NULL, &sound);
+	ma_sound_init_from_file(&impl->engine, path.c_str(), MA_SOUND_FLAG_DECODE, NULL, NULL, &sound);
 }
 
 void Audio::play(ma_sound sound) {
