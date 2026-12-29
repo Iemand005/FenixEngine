@@ -1,13 +1,12 @@
 
 #include "Audio.hpp"
 #include <memory>
-
-#include 
+#include <miniaudio.h>
 
 using namespace fe;
 
 struct fe::Audio::Impl {
-	engine
+	ma_engine engine;
 }
 
 Audio::Audio() {
