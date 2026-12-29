@@ -958,6 +958,14 @@ VkPipeline VulkanDevice::GetGraphicsPipeline(VertexFormat format, bool transpare
 
 
 
+ void VulkanDevice::SetFloat(const char* name, float value) {
+
+		if (strcmp(name, "objectAlpha") == 0) { currentObjectColor_.a = value; }
+
+}
+
+
+
  void VulkanDevice::SetFrontFace(bool ccw) {
 
 		reverseWinding_ = !ccw;

@@ -237,6 +237,8 @@ public:
 
 	void SetVec3(const char* name, const glm::vec3& value) override;
 
+	void SetFloat(const char* name, float value) override;
+
 	void SetFrontFace(bool ccw) override;
 
 	void SetTransparentMode(bool enabled) override;

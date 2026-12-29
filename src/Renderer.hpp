@@ -186,6 +186,7 @@ public:
 
 	void RenderMesh(Mesh<Vertex>& mesh);
 	void RenderObject(Object& object, bool transparentPass = false);
+	void RenderSceneObjects(Scene *scene);
 	void RenderScene(Scene *scene);
 	void RenderScene();
 	static void UploadLights(ShaderProgram* target, Scene* targetScene);

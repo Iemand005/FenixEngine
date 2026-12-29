@@ -535,9 +535,7 @@ void XRGame::Redraw(uint64_t fbo) {
 		#ifdef FE_INCLUDE_OPENVR
 		if (impl->drawOpenVR && openVR && openVR->mode == OpenVR::Mode::Scene) {
 			openVR->RenderHMDFrame([this]() {
-				for (auto& object : scene->GetObjects()) {
-					RenderObject(*object);
-				}
+				RenderSceneObjects(scene.get());
 			});
 		}
 		#endif
@@ -642,8 +640,7 @@ void XRGame::RedrawVR() {
 			impl->swapchainInfo.width, impl->swapchainInfo.height);
 #endif
 
-		for (auto& object : scene->GetObjects())
-			RenderObject(*object);
+		RenderSceneObjects(scene.get());
 		OnDraw();
 
 #ifdef FE_INCLUDE_WEBXR
