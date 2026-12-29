@@ -17,6 +17,7 @@ Audio::Audio() {
 ma_sound Audio::loadFile(std::string path) {
 	ma_sound sound;
 	ma_sound_init_from_file(&impl->engine, path.c_str(), MA_SOUND_FLAG_DECODE, NULL, NULL, &sound);
+	return sound;
 }
 
 void Audio::play(ma_sound sound) {
