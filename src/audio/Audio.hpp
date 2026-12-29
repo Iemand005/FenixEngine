@@ -9,6 +9,6 @@ public:
 		
 		bool loadFile(std::string path);
 private:
-		
+		Impl impl;
 	};
 }
