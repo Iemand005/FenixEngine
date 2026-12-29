@@ -2,9 +2,11 @@
 #include "Audio.hpp"
 #include <memory>
 
+#include 
+
 using namespace fe;
 
-struct Audio::Impl {
+struct fe::Audio::Impl {
 	engine
 }
 
