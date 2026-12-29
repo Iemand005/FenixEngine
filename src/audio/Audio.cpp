@@ -1,5 +1,6 @@
 
 #include "Audio.hpp"
+#include <memory>
 
 using namespace fe;
 
@@ -8,5 +9,6 @@ struct Audio::Impl {
 }
 
 Audio::Audio() {
-	ma_engine_init(NULL, &impl-.engine);
+	this->impl = std::make_unique<Impl>();
+	ma_engine_init(NULL, &impl->engine);
 }
