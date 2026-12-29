@@ -20,5 +20,6 @@ ma_sound Audio::loadFile(std::string path) {
 }
 
 void Audio::play(ma_sound sound) {
-	
+	ma_sound_seek_to_pcm_frame(&sound, 0);
+	ma_sound_start(&sound);
 }
