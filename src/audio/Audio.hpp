@@ -4,8 +4,8 @@
 
 namespace fe {
 	class Audio {
-		struct Impl;
 public:
+		struct Impl;
 		Audio();
 		
 		bool loadFile(std::string path);
