@@ -1,10 +1,11 @@
 
+#include <string>
 
 namespace fe {
 	class Audio {
 public:
 		Audio();
 		
-		loadFile();
+		bool loadFile(std::string path);
 	};
 }
