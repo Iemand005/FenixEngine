@@ -305,6 +305,7 @@ void Renderer::SetTransparentMode(bool enabled) {
 
 void Renderer::RenderMesh(Mesh<Vertex>& mesh) {
 	mesh.SetDevice(renderDevice.get());
+	renderDevice->SetFloat("objectAlpha", mesh.GetColor().a);
 	renderDevice->DrawMesh(mesh.gpuBuffers.get(), mesh.gpuTexture.get());
 }
 
@@ -322,6 +323,7 @@ void Renderer::RenderObject(Object& object, bool transparentPass) {
 	for (auto& mesh : object.meshes) {
 		if (mesh->GetHasTransparency() != transparentPass) continue;
 		mesh->SetDevice(renderDevice.get());
+		renderDevice->SetFloat("objectAlpha", mesh->GetColor().a);
 		renderDevice->DrawMesh(mesh->GetGPUBuffers(), mesh->GetGPUTexture());
 	}
 	for (auto& child : object.GetChildren())
@@ -372,11 +374,7 @@ void Renderer::UploadLights(ShaderProgram* target, Scene* targetScene) {
 	}
 }
 
-void Renderer::RenderScene(Scene *scene) {
-	if (shader) UploadLights(shader.get(), scene);
-
-	renderDevice->BeginFrame();
-
+void Renderer::RenderSceneObjects(Scene *scene) {
 	// Opaque pass (depth write ON)
 	renderDevice->SetTransparentMode(false);
 	for (auto& object : scene->GetObjects()) {
@@ -411,12 +409,19 @@ void Renderer::RenderScene(Scene *scene) {
 			for (auto& mesh : obj->meshes) {
 				if (!mesh->GetHasTransparency()) continue;
 				mesh->SetDevice(renderDevice.get());
+				renderDevice->SetFloat("objectAlpha", mesh->GetColor().a);
 				renderDevice->DrawMesh(mesh->GetGPUBuffers(), mesh->GetGPUTexture());
 			}
 			if (obj->reverseWinding) renderDevice->SetFrontFace(true);
 		}
 	}
 	renderDevice->SetTransparentMode(false);
+}
+
+void Renderer::RenderScene(Scene *scene) {
+	if (shader) UploadLights(shader.get(), scene);
+	renderDevice->BeginFrame();
+	RenderSceneObjects(scene);
 }
 
 void Renderer::RenderScene() {
@@ -438,6 +443,7 @@ void Renderer::RenderObjectOnDevice(Object& object, IRenderDevice* dev, bool tra
 	if (object.reverseWinding) dev->SetFrontFace(false);
 	for (auto& mesh : object.meshes) {
 		if (mesh->GetHasTransparency() != transparentPass) continue;
+		dev->SetFloat("objectAlpha", mesh->GetColor().a);
 		dev->DrawMesh(mesh->GetGPUBuffersFor(dev), mesh->GetGPUTextureFor(dev));
 	}
 	if (object.reverseWinding) dev->SetFrontFace(true);
