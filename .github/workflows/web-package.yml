@@ -1,0 +1,79 @@
+name: Publish web engine package
+
+on:
+  push:
+    branches: [master]
+    paths: ['src/**', 'include/**', 'external/**', 'cmake/**', 'CMakeLists.txt', '.gitmodules', '.github/workflows/web-package.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: web-package
+  cancel-in-progress: true
+
+env:
+  EMSDK_VERSION: 4.0.9 # must match the games
+  WEB_REF: 852627807ac6a366958a8a280bb76813526bd910
+  CCACHE_DIR: ${{ github.workspace }}/.ccache
+  CCACHE_MAXSIZE: 500M
+  EM_COMPILER_WRAPPER: ccache
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: FenixEngine
+
+      - name: Fetch dependencies and the WebXR library
+        run: |
+          git -C FenixEngine submodule update --init --depth 1 --jobs 6 \
+            external/SDL external/glm external/imgui external/JoltPhysics external/miniaudio external/cgltf
+          curl -fsSL --create-dirs -o FenixWeb/webxr_library.js \
+            "https://raw.githubusercontent.com/Iemand005/FenixWeb/$WEB_REF/webxr_library.js"
+
+      - uses: emscripten-core/setup-emsdk@v16
+        with:
+          version: ${{ env.EMSDK_VERSION }}
+          actions-cache-folder: emsdk-cache
+
+      - name: Install ccache
+        run: command -v ccache || sudo apt-get install -y ccache || (sudo apt-get update && sudo apt-get install -y ccache)
+
+      - uses: actions/cache@v6
+        with:
+          path: .ccache
+          key: ccache-engine-${{ env.EMSDK_VERSION }}-${{ github.sha }}
+          restore-keys: ccache-engine-${{ env.EMSDK_VERSION }}-
+
+      # No link-time optimisation: it would make every game redo codegen when linking.
+      # EMCC_CFLAGS is appended last, so it overrides the -flto in CMakeLists.txt.
+      - name: Build
+        env:
+          EMCC_CFLAGS: -fno-lto
+        run: |
+          emcmake cmake -S FenixEngine/cmake/web-package -B build -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_DISABLE_PRECOMPILE_HEADERS=ON \
+            -DINTERPROCEDURAL_OPTIMIZATION=OFF
+          cmake --build build --target probe
+
+      - name: Package
+        run: |
+          python3 FenixEngine/cmake/web-package/package.py build package
+          echo "$EMSDK_VERSION" > package/FenixEngine/EMSDK_VERSION
+          echo "$GITHUB_SHA" > package/FenixEngine/COMMIT
+          tar -czf fenix-web.tar.gz -C package FenixEngine
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh release view web-latest >/dev/null 2>&1 || gh release create web-latest \
+            --target "$GITHUB_SHA" --latest=false --title "Web engine (latest)" --notes "Prebuilt static libraries for web games."
+          gh release upload web-latest fenix-web.tar.gz --clobber
