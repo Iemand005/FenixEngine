@@ -38,7 +38,7 @@ function(setup_emscripten_target target_name)
 
     set(_fe_exported_functions "_main,_emscripten_file_dialog_callback,_malloc,_free,_FE_AuraSetColor,_FE_ToggleImGui,_FE_IsImGuiVisible")
     if(FE_INCLUDE_WEBXR)
-        set(_fe_exported_functions "${_fe_exported_functions},_FE_WebXR_RequestSession,_FE_WebXR_IsSupported,_FE_WebXR_OnSupportResult,_FE_WebXR_OnSessionStart,_FE_WebXR_OnFrame,_FE_WebXR_OnSessionEnd,_FE_WebXR_PauseLoop,_FE_WebXR_ResumeLoop")
+        set(_fe_exported_functions "${_fe_exported_functions},_FE_WebXR_RequestSession,_FE_WebXR_IsSupported,_FE_WebXR_OnSupportResult,_FE_WebXR_OnSessionStart,_FE_WebXR_OnFrame,_FE_WebXR_OnSessionEnd,_FE_WebXR_PauseLoop,_FE_WebXR_ResumeLoop,_FE_WebXR_ShutdownRuntime")
     endif()
 
     # Common link flags
@@ -57,9 +57,35 @@ function(setup_emscripten_target target_name)
         -sMAX_WEBGL_VERSION=2
         -sMIN_WEBGL_VERSION=2
         -sFORCE_FILESYSTEM=1
-        -sEXPORTED_RUNTIME_METHODS=FS,ccall,cwrap,HEAPF32,HEAPU8
+        -sEXPORTED_RUNTIME_METHODS=FS,ccall,cwrap,HEAPF32,HEAPU8,callMain
         "-sEXPORTED_FUNCTIONS=${_fe_exported_functions}"
     )
+
+    # Hot-reloadable builds emit a callable factory instead of booting global
+    # Module at script load. The page decides when to instantiate/run.
+    set(_fe_hot_reload OFF)
+    if(ARG_HOT_RELOAD)
+        set(_fe_hot_reload ON)
+    endif()
+    if(FE_WEBXR_HOT_RELOAD)
+        set(_fe_hot_reload ON)
+    endif()
+    if(_fe_hot_reload)
+        set(_fe_export_name "createFenixModule")
+        if(ARG_EXPORT_NAME)
+            set(_fe_export_name "${ARG_EXPORT_NAME}")
+        endif()
+        # The SuperShot submodule currently builds SuperShot.exe instead of a
+        # SuperShot target in this checkout; apply the same Emscripten output name.
+        if(target_name STREQUAL "SuperShot.exe" AND NOT ARG_EXPORT_NAME)
+            set(_fe_export_name "createSuperShotModule")
+        endif()
+        target_link_options(${target_name} PRIVATE
+            -sMODULARIZE=1
+            "-sEXPORT_NAME=${_fe_export_name}"
+            -sINVOKE_RUN=0
+        )
+    endif()
 
     if(FE_INCLUDE_WEBXR)
         if(NOT EXISTS "${FE_WEBXR_JS_LIBRARY}")
