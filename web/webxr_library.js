@@ -1,8 +1,177 @@
+var __fenixCurrentScriptSrc = null;
+try { if (typeof document !== 'undefined' && document.currentScript) __fenixCurrentScriptSrc = document.currentScript.src; } catch (e) { }
+
+var __fenixHost = (typeof window !== 'undefined' && window.__fenixWebXRHost) ? window.__fenixWebXRHost : null;
+if (!__fenixHost) {
+	__fenixHost = {
+		state: null,
+		canvas: null,
+		gameScriptUrl: null,
+		activeModule: null,
+		reloading: false,
+		reloadPromise: null,
+		frameOwner: null,
+		supported: false
+	};
+	if (typeof window !== 'undefined') window.__fenixWebXRHost = __fenixHost;
+}
+
+var __fenixInitialModule = (typeof Module !== 'undefined') ? Module : null;
+
+if (!__fenixHost.state) {
+	var __fenixInitialState = (__fenixInitialModule && __fenixInitialModule['__feWebXR']) ? __fenixInitialModule['__feWebXR'] : {};
+	__fenixHost.state = __fenixInitialState;
+	if (typeof window !== 'undefined') window.__fenixWebXRState = __fenixInitialState;
+}
+if (!__fenixHost.activeModule) __fenixHost.activeModule = __fenixInitialModule;
+if (!__fenixHost.canvas) {
+	__fenixHost.canvas = (__fenixInitialModule && __fenixInitialModule.canvas) ? __fenixInitialModule.canvas : (typeof document !== 'undefined' ? document.getElementById('canvas') : null);
+}
+if (!__fenixHost.gameScriptUrl) {
+	__fenixHost.gameScriptUrl = __fenixCurrentScriptSrc || (typeof window !== 'undefined' ? window.FENIX_GAME_SCRIPT_URL : null);
+}
+if (__fenixInitialModule) {
+	__fenixInitialModule['__feWebXR'] = __fenixHost.state;
+	__fenixInitialModule['__feWebXRShim'] = __fenixHost.state;
+}
+
+function __fenixActiveModule() {
+	return __fenixHost.activeModule || (typeof Module !== 'undefined' ? Module : null);
+}
+
+function __fenixCacheBust(url, stamp) {
+	return url + (url.indexOf('?') >= 0 ? '&' : '?') + '_fenix_reload=' + stamp;
+}
+
+__fenixHost.reloadGame = function (scriptUrl) {
+	if (__fenixHost.reloadPromise) return __fenixHost.reloadPromise;
+	var url = scriptUrl || __fenixHost.gameScriptUrl;
+	if (url) __fenixHost.gameScriptUrl = url;
+	if (!url) {
+		return Promise.reject(new Error('Fenix hot reload: game script URL is unknown'));
+	}
+	__fenixHost.reloading = true;
+	var ts = Date.now();
+
+	__fenixHost.reloadPromise = fetch(__fenixCacheBust(url, ts)).then(function (response) {
+		if (!response.ok) throw new Error('Fenix hot reload: HTTP ' + response.status + ' for ' + url);
+		return response.text();
+	}).then(function (code) {
+		var oldModule = __fenixHost.activeModule;
+		if (oldModule) {
+			try { if (typeof oldModule._FE_WebXR_PauseLoop === 'function') oldModule._FE_WebXR_PauseLoop(); } catch (e) { }
+			if (__fenixHost.state.framePtr && typeof oldModule._free === 'function') {
+				try { oldModule._free(__fenixHost.state.framePtr); } catch (e) { }
+			}
+			__fenixHost.state.framePtr = 0;
+			__fenixHost.state.frameCapacity = 0;
+			__fenixHost.state.frameOwner = null;
+		}
+		__fenixHost.activeModule = null;
+
+		var canvas = __fenixHost.canvas || (typeof document !== 'undefined' ? document.getElementById('canvas') : null);
+		var config = {
+			print: function () { if (typeof console !== 'undefined' && console.log) console.log.apply(console, arguments); },
+			printErr: function () { if (typeof console !== 'undefined' && console.error) console.error.apply(console, arguments); },
+			canvas: canvas,
+			webglContextAttributes: { xrCompatible: true },
+			setStatus: function (text) { if (text && typeof console !== 'undefined' && console.log) console.log(text); },
+			monitorRunDependencies: function () { },
+			locateFile: function (path) {
+				var base = url.substring(0, url.lastIndexOf('/') + 1) + path;
+				return base + (base.indexOf('?') >= 0 ? '&' : '?') + '_fenix_reload=' + ts;
+			}
+		};
+		if (typeof window !== 'undefined') window.Module = config;
+
+		return new Promise(function (resolve, reject) {
+			var timeoutId = setTimeout(function () { reject(new Error('Fenix hot reload: runtime initialization timed out')); }, 30000);
+			config.onRuntimeInitialized = function () {
+				clearTimeout(timeoutId);
+				resolve(config);
+			};
+			try {
+				var runner = new Function('Module', code + '\n//# sourceURL=' + url);
+				runner(config);
+			} catch (error) {
+				clearTimeout(timeoutId);
+				reject(error);
+			}
+		});
+	}).then(function (newModule) {
+		__fenixHost.activeModule = newModule;
+		newModule.__feWebXR = __fenixHost.state;
+		newModule.__feWebXRShim = __fenixHost.state;
+		if (!__fenixHost.state.gl) __fenixHost.state.gl = newModule.ctx || null;
+		if (!__fenixHost.canvas) __fenixHost.canvas = newModule.canvas || __fenixHost.canvas;
+
+		if (__fenixHost.state.session) {
+			try { if (typeof newModule._FE_WebXR_OnSupportResult === 'function') newModule._FE_WebXR_OnSupportResult(1); } catch (e) { }
+			try { if (typeof newModule._FE_WebXR_PauseLoop === 'function') newModule._FE_WebXR_PauseLoop(); } catch (e) { }
+			var w = __fenixHost.state.layer ? __fenixHost.state.layer.framebufferWidth : (__fenixHost.state.width || 0);
+			var h = __fenixHost.state.layer ? __fenixHost.state.layer.framebufferHeight : (__fenixHost.state.height || 0);
+			try { if (typeof newModule._FE_WebXR_OnSessionStart === 'function') newModule._FE_WebXR_OnSessionStart(w, h); } catch (e) {
+				if (typeof console !== 'undefined' && console.error) console.error('[FenixWebXR] reload session restore failed:', e);
+			}
+		}
+
+		__fenixHost.reloading = false;
+		__fenixHost.reloadPromise = null;
+		if (typeof console !== 'undefined' && console.log) console.log('[FenixWebXR] reload complete');
+		return newModule;
+	}).catch(function (error) {
+		__fenixHost.reloading = false;
+		__fenixHost.reloadPromise = null;
+		if (typeof console !== 'undefined' && console.error) console.error('[FenixWebXR] reload failed:', error);
+		throw error;
+	});
+
+	return __fenixHost.reloadPromise;
+};
+
+__fenixHost.restartGame = function () {
+	return __fenixHost.reloadGame(__fenixHost.gameScriptUrl);
+};
+
+__fenixHost.stopGame = function () {
+	var m = __fenixHost.activeModule;
+	if (m && typeof m._FE_WebXR_PauseLoop === 'function') {
+		try { m._FE_WebXR_PauseLoop(); } catch (e) { }
+	}
+	__fenixHost.activeModule = null;
+	__fenixHost.reloading = false;
+};
+
+__fenixHost.getGameRuntime = function () {
+	return __fenixHost.activeModule;
+};
+
+__fenixHost.isGameReloading = function () {
+	return !!__fenixHost.reloading;
+};
+
+if (typeof window !== 'undefined') {
+	window.reloadGame = function (scriptUrl) { return __fenixHost.reloadGame(scriptUrl); };
+	window.restartGame = function () { return __fenixHost.restartGame(); };
+	window.stopGame = function () { return __fenixHost.stopGame(); };
+	window.getGameRuntime = function () { return __fenixHost.getGameRuntime(); };
+	window.isGameReloading = function () { return __fenixHost.isGameReloading(); };
+	if (!window.FenixWebXR) window.FenixWebXR = {};
+	window.FenixWebXR.reloadGame = window.reloadGame;
+	window.FenixWebXR.restartGame = window.restartGame;
+	window.FenixWebXR.stopGame = window.stopGame;
+	window.FenixWebXR.getGameRuntime = window.getGameRuntime;
+	window.FenixWebXR.isGameReloading = window.isGameReloading;
+}
+
 mergeInto(LibraryManager.library, {
 	FE_WebXR_Js_CheckSupport: function () {
-		var m = typeof Module !== 'undefined' ? Module : this;
+		var m = __fenixActiveModule();
+		var state = __fenixHost.state;
 		function log() { if (typeof console !== 'undefined' && console.log) console.log.apply(console, ['[FenixWebXR]'].concat([].slice.call(arguments))); }
 		function warn() { if (typeof console !== 'undefined' && console.warn) console.warn.apply(console, ['[FenixWebXR]'].concat([].slice.call(arguments))); }
+
+		if (m) { m['__feWebXR'] = state; m['__feWebXRShim'] = state; }
 		log('CheckSupport: start', {
 			hasNavigator: typeof navigator !== 'undefined',
 			hasXR: typeof navigator !== 'undefined' && !!navigator['xr'],
@@ -13,20 +182,21 @@ mergeInto(LibraryManager.library, {
 		});
 		if (typeof navigator === 'undefined' || !navigator['xr']) {
 			warn('CheckSupport: navigator.xr unavailable');
-			if (typeof m["_FE_WebXR_OnSupportResult"] === 'function') m["_FE_WebXR_OnSupportResult"](0);
+			if (m && typeof m['_FE_WebXR_OnSupportResult'] === 'function') m['_FE_WebXR_OnSupportResult'](0);
 			return;
 		}
 		navigator['xr']['isSessionSupported']('immersive-vr').then(function (supported) {
 			log('CheckSupport: immersive-vr supported =', supported);
-			if (typeof m["_FE_WebXR_OnSupportResult"] === 'function') m["_FE_WebXR_OnSupportResult"](supported ? 1 : 0);
+			if (m && typeof m['_FE_WebXR_OnSupportResult'] === 'function') m['_FE_WebXR_OnSupportResult'](supported ? 1 : 0);
 		}).catch(function (err) {
 			warn('CheckSupport: isSessionSupported failed', err);
-			if (typeof m["_FE_WebXR_OnSupportResult"] === 'function') m["_FE_WebXR_OnSupportResult"](0);
+			if (m && typeof m['_FE_WebXR_OnSupportResult'] === 'function') m['_FE_WebXR_OnSupportResult'](0);
 		});
 	},
 
 	FE_WebXR_Js_RequestSession: function () {
-		var m = typeof Module !== 'undefined' ? Module : this;
+		var m = __fenixActiveModule();
+		var state = __fenixHost.state;
 		function notify(name, detail) {
 			if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') {
 				window.dispatchEvent(new CustomEvent(name, { detail: detail }));
@@ -36,15 +206,15 @@ mergeInto(LibraryManager.library, {
 		function warn() { if (typeof console !== 'undefined' && console.warn) console.warn.apply(console, ['[FenixWebXR]'].concat([].slice.call(arguments))); }
 		function err() { if (typeof console !== 'undefined' && console.error) console.error.apply(console, ['[FenixWebXR]'].concat([].slice.call(arguments))); }
 
-		var state = m["__feWebXR"] || {};
-		m["__feWebXR"] = state;
+		if (m) { m['__feWebXR'] = state; m['__feWebXRShim'] = state; }
 
 		function fail(detail, error) {
 			state.requesting = false;
 			err('RequestSession failed:', detail, error || '');
 			if (error && error.name) err('Error name:', error.name, 'message:', error.message, 'stack:', error.stack);
 			notify('fenix-webxr-error', detail);
-			if (typeof m["_FE_WebXR_OnSessionEnd"] === 'function') m["_FE_WebXR_OnSessionEnd"]();
+			var cbModule = __fenixActiveModule();
+			if (cbModule && typeof cbModule['_FE_WebXR_OnSessionEnd'] === 'function') cbModule['_FE_WebXR_OnSessionEnd']();
 		}
 
 		log('RequestSession: start', {
@@ -55,7 +225,7 @@ mergeInto(LibraryManager.library, {
 			protocol: typeof location !== 'undefined' ? location.protocol : undefined,
 			visibilityState: typeof document !== 'undefined' ? document.visibilityState : undefined,
 			hasFocus: typeof document !== 'undefined' && document.hasFocus ? document.hasFocus() : undefined,
-			hasModule: typeof Module !== 'undefined',
+			hasModule: !!m,
 			moduleKeys: m ? Object.keys(m).filter(function (k) { return /webgl|canvas|ctx|xr|GL/i.test(k); }).slice(0, 30) : []
 		});
 
@@ -79,7 +249,7 @@ mergeInto(LibraryManager.library, {
 			return;
 		}
 
-		var canvas = m["canvas"] || (typeof document !== 'undefined' ? document.getElementById('canvas') : null);
+		var canvas = (m && m['canvas']) || (typeof document !== 'undefined' ? document.getElementById('canvas') : null);
 		var candidates = [];
 		function addCandidate(name, value) {
 			if (!value) return;
@@ -87,8 +257,8 @@ mergeInto(LibraryManager.library, {
 			candidates.push({ name: name, value: value });
 		}
 		addCandidate('state.gl', state.gl);
-		addCandidate('Module.ctx', m['ctx']);
-		addCandidate('Module.preinitializedWebGLContext', m['preinitializedWebGLContext']);
+		addCandidate('Module.ctx', m ? m['ctx'] : null);
+		addCandidate('Module.preinitializedWebGLContext', m ? m['preinitializedWebGLContext'] : null);
 		if (typeof GL !== 'undefined' && GL.currentContext && GL.currentContext['GLctx']) addCandidate('GL.currentContext.GLctx', GL.currentContext['GLctx']);
 		if (canvas) {
 			addCandidate('canvas.getContext(webgl2)', canvas.getContext('webgl2'));
@@ -103,7 +273,6 @@ mergeInto(LibraryManager.library, {
 			if (!gl) { gl = cnd.value; glSource = cnd.name; }
 			if (!glSource || (hasMake && !(gl && typeof gl['makeXRCompatible'] === 'function'))) { gl = cnd.value; glSource = cnd.name; }
 		}
-		// Prefer any candidate that actually supports makeXRCompatible.
 		for (var cj = 0; cj < candidates.length; ++cj) {
 			if (candidates[cj].value && typeof candidates[cj].value['makeXRCompatible'] === 'function') { gl = candidates[cj].value; glSource = candidates[cj].name; break; }
 		}
@@ -126,12 +295,11 @@ mergeInto(LibraryManager.library, {
 			return;
 		}
 		state.gl = gl;
+		if (!__fenixHost.canvas) __fenixHost.canvas = canvas;
 		state.prevButtons = 0;
 		state.prevGrip = 0;
 		state.requesting = true;
 
-		// NOTE: do not request 'layers' when using XRWebGLLayer/baseLayer.
-		// baseLayer (XRWebGLLayer) and renderState.layers (XRCompositionLayer) are mutually exclusive.
 		var sessionInit = { optionalFeatures: ['local-floor', 'bounded-floor', 'hand-tracking'] };
 		log('RequestSession: calling xr.requestSession(immersive-vr)', sessionInit);
 		xr['requestSession']('immersive-vr', sessionInit).then(function (session) {
@@ -154,7 +322,7 @@ mergeInto(LibraryManager.library, {
 			var gl = result.gl;
 			state.gl = gl;
 			log('RequestSession: creating XRWebGLLayer');
-			var layer = new (window["XRWebGLLayer"])(session, gl, { alpha: true, depth: true, stencil: false });
+			var layer = new (window['XRWebGLLayer'])(session, gl, { alpha: true, depth: true, stencil: false });
 			session['updateRenderState']({ baseLayer: layer });
 			state.layer = layer;
 			log('RequestSession: base layer set', { framebufferWidth: layer.framebufferWidth, framebufferHeight: layer.framebufferHeight });
@@ -169,7 +337,6 @@ mergeInto(LibraryManager.library, {
 				if (hand === 'left') state['left' + prop] = !!value;
 				else if (hand === 'right') state['right' + prop] = !!value;
 				else {
-					// If handedness is unknown, remember so frame loop can still use it.
 					state['unknown' + prop] = !!value;
 					state['unknown' + prop + 'Source'] = source;
 				}
@@ -190,8 +357,9 @@ mergeInto(LibraryManager.library, {
 				state.unknownSqueeze = false;
 				state.unknownSelect = false;
 				if (state.gl) state.gl['bindFramebuffer'](state.gl.FRAMEBUFFER, null);
-				if (typeof m["_FE_WebXR_OnSessionEnd"] === 'function') m["_FE_WebXR_OnSessionEnd"]();
-				if (typeof m["_FE_WebXR_ResumeLoop"] === 'function') m["_FE_WebXR_ResumeLoop"]();
+				var cbModule = __fenixActiveModule();
+				if (cbModule && typeof cbModule['_FE_WebXR_OnSessionEnd'] === 'function') cbModule['_FE_WebXR_OnSessionEnd']();
+				if (cbModule && typeof cbModule['_FE_WebXR_ResumeLoop'] === 'function') cbModule['_FE_WebXR_ResumeLoop']();
 				notify('fenix-webxr-session-end');
 			});
 			session['addEventListener']('inputsourceschange', function (ev) {
@@ -200,8 +368,6 @@ mergeInto(LibraryManager.library, {
 			session['addEventListener']('visibilitychange', function () {
 				log('Session event: visibilitychange', { visibilityState: session['visibilityState'] });
 			});
-			// Fallback for runtimes/emulators that fire XR input events but do not
-			// expose reliable gamepad button state (or use unexpected mappings).
 			session['addEventListener']('squeezestart', function (ev) {
 				log('Session event: squeezestart', { handedness: ev.inputSource && ev.inputSource.handedness, targetRayMode: ev.inputSource && ev.inputSource.targetRayMode });
 				setSourceFlag(ev.inputSource, 'Squeeze', true);
@@ -230,16 +396,21 @@ mergeInto(LibraryManager.library, {
 					if (!state.session) return;
 					state.session['requestAnimationFrame'](state.onFrame);
 
+					var active = __fenixActiveModule();
+					if (!active) return;
+
 					var pose = frame['getViewerPose'](refSpace);
 					if (!pose || !state.layer) return;
 
 					var views = pose.views;
-					// 104 floats: existing packet. +2 floats: left/right analog grip values.
 					var needed = 106;
-					if (!state.framePtr || state.frameCapacity < needed) {
-						if (state.framePtr && typeof m["_free"] === 'function') m["_free"](state.framePtr);
-						state.framePtr = typeof m["_malloc"] === 'function' ? m["_malloc"](needed * 4) : 0;
+					if (!state.framePtr || state.frameCapacity < needed || state.frameOwner !== active) {
+						if (state.framePtr && state.frameOwner && typeof state.frameOwner['_free'] === 'function') {
+							try { state.frameOwner['_free'](state.framePtr); } catch (e) { }
+						}
+						state.framePtr = typeof active['_malloc'] === 'function' ? active['_malloc'](needed * 4) : 0;
 						state.frameCapacity = state.framePtr ? needed : 0;
+						state.frameOwner = active;
 					}
 					if (!state.framePtr) return;
 
@@ -328,9 +499,6 @@ mergeInto(LibraryManager.library, {
 
 					function pressed(source, index) {
 						var b = source && source['gamepad'] && source['gamepad'].buttons ? source['gamepad'].buttons[index] : null;
-						// WebXR grip/squeeze buttons are often analog (0..1) on Quest and other
-						// runtimes; use a low threshold so partial squeezes register. Some
-						// emulators (e.g. Immersive Web Emulator) may only surface `touched`.
 						return b ? (b.pressed || b.touched || b.value > 0.15) : false;
 					}
 
@@ -365,8 +533,6 @@ mergeInto(LibraryManager.library, {
 						};
 					}
 
-					// Debug: log full controller state periodically and on changes, and report
-					// any pressed buttons that are not mapped by this integration.
 					var debugNow = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
 					var debugSources = [left, right];
 					var sawGamepad = false;
@@ -392,8 +558,6 @@ mergeInto(LibraryManager.library, {
 							state[prevLogKey] = debugNow;
 							log('Input debug (' + ds['handedness'] + '):', describeGamepad(ds));
 							if (changed) {
-								// Report pressed buttons outside the indices we explicitly consume.
-								// Mapped: 0=trigger, 1=squeeze, 4=X/A, 5=Y/B. Thumbstick press is commonly 3.
 								var known = { 0: 'trigger', 1: 'squeeze', 2: 'touchpad/unused', 3: 'thumbstick', 4: 'X/A', 5: 'Y/B' };
 								for (var ubi = 0; ubi < (dgp.buttons ? dgp.buttons.length : 0); ++ubi) {
 									var ub = dgp.buttons[ubi];
@@ -437,22 +601,17 @@ mergeInto(LibraryManager.library, {
 					if (pressed(left, 5)) held |= 1 << 1;
 					if (pressed(right, 4)) held |= 1 << 2;
 					if (pressed(right, 5)) held |= 1 << 3;
-					// Trigger: prefer gamepad button 0, but also accept WebXR select events.
 					if (pressed(left, 0) || state.leftSelect) held |= 1 << 4;
 					if (pressed(right, 0) || state.rightSelect) held |= 1 << 5;
 
 					var grip = 0;
-					// Standard "xr-standard" mapping: button 1 is the squeeze/grip.
-					// Some runtimes/emulators may expose squeeze differently; fall back to any
-					// non-trigger, non-face, non-thumbstick pressed button that looks like a grip.
-					// Also accept WebXR squeeze events as a runtime-agnostic fallback.
 					if (pressed(left, 1) || state.leftSqueeze) grip |= 1;
 					if (pressed(right, 1) || state.rightSqueeze) grip |= 2;
 					var gripFallbackLeft = -1;
 					var gripFallbackRight = -1;
 					if (!(grip & 1) && left && left['gamepad'] && left['gamepad'].buttons) {
 						for (var lbi = 0; lbi < left['gamepad'].buttons.length; ++lbi) {
-							if (lbi === 0 || lbi === 3 || lbi === 4 || lbi === 5) continue; // trigger/thumbstick/face
+							if (lbi === 0 || lbi === 3 || lbi === 4 || lbi === 5) continue;
 							if (lbi === 1) continue;
 							if (pressed(left, lbi)) { grip |= 1; gripFallbackLeft = lbi; break; }
 						}
@@ -477,10 +636,6 @@ mergeInto(LibraryManager.library, {
 						state.lastGripFallbackRight = -1;
 					}
 
-					// Analog grip values (0..1). Prefer xr-standard squeeze button value.
-					// IWER/WebXR exposes analog squeeze as gamepad.buttons[1].value (0..1).
-					// Fall back to a detected non-standard grip button, then to squeeze-event
-					// state (binary) only when no analog value is available.
 					var leftGripValue = buttonValue(left, 1);
 					var rightGripValue = buttonValue(right, 1);
 					if (gripFallbackLeft >= 0) leftGripValue = Math.max(leftGripValue, buttonValue(left, gripFallbackLeft));
@@ -496,7 +651,6 @@ mergeInto(LibraryManager.library, {
 					f[95] = grip & ~state.prevGrip;
 					state.prevButtons = held;
 					state.prevGrip = grip;
-					// Extra analog grip values for engine hand animation.
 					f[104] = leftGripValue;
 					f[105] = rightGripValue;
 
@@ -511,15 +665,16 @@ mergeInto(LibraryManager.library, {
 					f[102] = vp1.width;
 					f[103] = vp1.height;
 
-					var heap = m["HEAPF32"];
+					var heap = active['HEAPF32'];
 					if (!heap) return;
 					heap.set(f, state.framePtr >> 2);
 					gl['bindFramebuffer'](gl.FRAMEBUFFER, state.layer['framebuffer']);
-					if (typeof m["_FE_WebXR_OnFrame"] === 'function') m["_FE_WebXR_OnFrame"](state.framePtr, needed);
+					if (typeof active['_FE_WebXR_OnFrame'] === 'function') active['_FE_WebXR_OnFrame'](state.framePtr, needed);
 				};
 
-				if (typeof m["_FE_WebXR_PauseLoop"] === 'function') m["_FE_WebXR_PauseLoop"]();
-				if (typeof m["_FE_WebXR_OnSessionStart"] === 'function') m["_FE_WebXR_OnSessionStart"](state.layer['framebufferWidth'], state.layer['framebufferHeight']);
+				if (m && typeof m['_FE_WebXR_PauseLoop'] === 'function') m['_FE_WebXR_PauseLoop']();
+				var cbModule = __fenixActiveModule();
+				if (cbModule && typeof cbModule['_FE_WebXR_OnSessionStart'] === 'function') cbModule['_FE_WebXR_OnSessionStart'](state.layer['framebufferWidth'], state.layer['framebufferHeight']);
 				state.requesting = false;
 				notify('fenix-webxr-session-start');
 				log('RequestSession: VR session started; requesting first XR animation frame', {
@@ -533,20 +688,20 @@ mergeInto(LibraryManager.library, {
 			state.session = null;
 			err('WebXR session failed:', error);
 			notify('fenix-webxr-error', error && error.message ? error.message : String(error));
-			if (typeof m["_FE_WebXR_OnSessionEnd"] === 'function') m["_FE_WebXR_OnSessionEnd"]();
+			var cbModule = __fenixActiveModule();
+			if (cbModule && typeof cbModule['_FE_WebXR_OnSessionEnd'] === 'function') cbModule['_FE_WebXR_OnSessionEnd']();
 		});
 	},
 
 	FE_WebXR_Js_ExitSession: function () {
-		var m = typeof Module !== 'undefined' ? Module : this;
-		var state = m["__feWebXR"] || {};
+		var state = __fenixHost.state;
 		if (state.session) state.session['end']();
 	},
 
 	FE_WebXR_Js_SetHaptic: function (hand, amplitude, durationMs) {
-		var m = typeof Module !== 'undefined' ? Module : this;
-		var state = m["__feWebXR"] || {};
-		var shimState = m["__feWebXRShim"];
+		var state = __fenixHost.state;
+		var m = __fenixActiveModule();
+		var shimState = m ? m['__feWebXRShim'] : null;
 		var handName = hand === 0 ? 'left' : 'right';
 
 		if (shimState && (shimState.session || shimState.leftSource || shimState.rightSource)) {
@@ -592,7 +747,3 @@ mergeInto(LibraryManager.library, {
 		}
 	}
 });
-
-
-
-
