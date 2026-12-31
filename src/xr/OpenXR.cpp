@@ -234,7 +234,7 @@ struct OpenXR::Impl {
 			hapticInfo.action = hapticActions[i];
 			hapticInfo.subactionPath = XR_NULL_PATH;
 
-			fe::Log("[OpenXR] Haptic apply hand=%s amplitude=%.3f duration_s=%.3f duration_ns=%lld sessionState=%d action=%p",
+			fe::LogVerbose("[OpenXR] Haptic apply hand=%s amplitude=%.3f duration_s=%.3f duration_ns=%lld sessionState=%d action=%p",
 				handNames[i], vibration.amplitude, static_cast<double>(pendingHapticDuration[i]),
 				static_cast<long long>(vibration.duration), static_cast<int>(sessionState),
 				static_cast<const void*>(hapticActions[i]));
@@ -242,7 +242,7 @@ struct OpenXR::Impl {
 			const XrResult result = xrApplyHapticFeedback(session, &hapticInfo, reinterpret_cast<const XrHapticBaseHeader*>(&vibration));
 			char resultText[XR_MAX_RESULT_STRING_SIZE] = {};
 			if (XR_FAILED(xrResultToString(instance, result, resultText))) std::snprintf(resultText, sizeof(resultText), "unknown");
-			fe::Log("[OpenXR] xrApplyHapticFeedback hand=%s result=%d (%s) succeeded=%d sessionFocused=%d",
+			fe::LogVerbose("[OpenXR] xrApplyHapticFeedback hand=%s result=%d (%s) succeeded=%d sessionFocused=%d",
 				handNames[i], static_cast<int>(result), resultText, XR_SUCCEEDED(result) ? 1 : 0,
 				(sessionState == XR_SESSION_STATE_FOCUSED) ? 1 : 0);
 			if (XR_FAILED(result)) CheckResult(result, "xrApplyHapticFeedback");
