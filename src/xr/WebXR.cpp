@@ -226,8 +226,12 @@ namespace fe::xr {
 	}
 
 	void WebXR::TriggerHaptic(Hand hand, float amplitude, float durationSeconds) {
-		FE_WebXR_Js_SetHaptic(hand == Hand::Left ? 0 : 1, amplitude,
-			static_cast<int>(std::clamp(durationSeconds, 0.0f, 1.0f) * 1000.0f));
+		const int handIndex = hand == Hand::Left ? 0 : 1;
+		const float clampedAmplitude = std::clamp(amplitude, 0.0f, 1.0f);
+		const int durationMs = static_cast<int>(std::clamp(durationSeconds, 0.0f, 1.0f) * 1000.0f);
+		fe::Log("[WebXR] Haptic bridge call hand=%s amplitude=%.3f durationMs=%d sessionActive=%d",
+			handIndex == 0 ? "left" : "right", clampedAmplitude, durationMs, impl->sessionActive ? 1 : 0);
+		FE_WebXR_Js_SetHaptic(handIndex, clampedAmplitude, durationMs);
 	}
 
 	bool WebXR::IsSupported() const { return impl->supported; }

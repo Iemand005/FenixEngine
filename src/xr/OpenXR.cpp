@@ -218,6 +218,7 @@ struct OpenXR::Impl {
 	void ApplyPendingHaptics() {
 		if (session == XR_NULL_HANDLE) return;
 
+		static const char* handNames[2] = {"left", "right"};
 		XrAction hapticActions[2] = {leftHapticAction, rightHapticAction};
 		for (size_t i = 0; i < 2; ++i) {
 			if (pendingHapticDuration[i] <= 0.0f || hapticActions[i] == XR_NULL_HANDLE) continue;
@@ -227,11 +228,24 @@ struct OpenXR::Impl {
 			vibration.duration = static_cast<XrDuration>(static_cast<double>(pendingHapticDuration[i]) * 1.0e9);
 			vibration.frequency = XR_FREQUENCY_UNSPECIFIED;
 
+			// Actions are created without per-action subaction paths (one action per hand),
+			// so subactionPath must be XR_NULL_PATH here.
 			XrHapticActionInfo hapticInfo{XR_TYPE_HAPTIC_ACTION_INFO};
 			hapticInfo.action = hapticActions[i];
 			hapticInfo.subactionPath = XR_NULL_PATH;
 
-			CheckResult(xrApplyHapticFeedback(session, &hapticInfo, reinterpret_cast<const XrHapticBaseHeader*>(&vibration)), "xrApplyHapticFeedback");
+			fe::Log("[OpenXR] Haptic apply hand=%s amplitude=%.3f duration_s=%.3f duration_ns=%lld sessionState=%d action=%llu",
+				handNames[i], vibration.amplitude, static_cast<double>(pendingHapticDuration[i]),
+				static_cast<long long>(vibration.duration), static_cast<int>(sessionState),
+				static_cast<unsigned long long>(hapticActions[i]));
+
+			const XrResult result = xrApplyHapticFeedback(session, &hapticInfo, reinterpret_cast<const XrHapticBaseHeader*>(&vibration));
+			char resultText[XR_MAX_RESULT_STRING_SIZE] = {};
+			if (XR_FAILED(xrResultToString(instance, result, resultText))) std::snprintf(resultText, sizeof(resultText), "unknown");
+			fe::Log("[OpenXR] xrApplyHapticFeedback hand=%s result=%d (%s) succeeded=%d sessionFocused=%d",
+				handNames[i], static_cast<int>(result), resultText, XR_SUCCEEDED(result) ? 1 : 0,
+				(sessionState == XR_SESSION_STATE_FOCUSED) ? 1 : 0);
+			if (XR_FAILED(result)) CheckResult(result, "xrApplyHapticFeedback");
 
 			pendingHapticAmplitude[i] = 0.0f;
 			pendingHapticDuration[i] = 0.0f;
