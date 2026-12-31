@@ -73,7 +73,7 @@ bool Audio::loadFile(const std::string& name, const std::string& path)
 	return true;
 }
 
-bool Audio::play(const std::string& name)
+bool Audio::play(const std::string& name, float pitch, float speed)
 {
 	if (!impl)
 		return false;
@@ -86,6 +86,8 @@ bool Audio::play(const std::string& name)
 	ma_sound_stop(sound);
 	if (ma_sound_seek_to_pcm_frame(sound, 0) != MA_SUCCESS)
 		return false;
+	// miniaudio couples pitch and playback speed through ma_sound_set_pitch().
+	ma_sound_set_pitch(sound, pitch * speed);
 	return ma_sound_start(sound) == MA_SUCCESS;
 }
 
