@@ -124,6 +124,11 @@ namespace fe {
 		void drawUI() override;
 
 		void DestroyXR();
+#ifdef FE_INCLUDE_WEBXR
+		// Hot-reload helper: detach this runtime from an active WebXR session
+		// without ending the browser XRSession. The host keeps XR alive.
+		void ShutdownRuntimeForReload();
+#endif
 
 		void Destroy() {
 			DestroyXR();

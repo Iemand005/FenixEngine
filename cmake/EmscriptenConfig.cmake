@@ -77,7 +77,7 @@ function(setup_emscripten_target target_name)
         endif()
         # The SuperShot submodule currently builds SuperShot.exe instead of a
         # SuperShot target in this checkout; apply the same Emscripten output name.
-        if(target_name STREQUAL "SuperShot.exe" AND NOT ARG_EXPORT_NAME)
+        if((target_name STREQUAL "SuperShot.exe" OR target_name STREQUAL "SuperShot") AND NOT ARG_EXPORT_NAME)
             set(_fe_export_name "createSuperShotModule")
         endif()
         target_link_options(${target_name} PRIVATE
@@ -89,7 +89,13 @@ function(setup_emscripten_target target_name)
 
     if(FE_INCLUDE_WEBXR)
         if(NOT EXISTS "${FE_WEBXR_JS_LIBRARY}")
-            message(FATAL_ERROR "FE_INCLUDE_WEBXR is ON but WebXR JS library not found: ${FE_WEBXR_JS_LIBRARY}")
+            # Backward compat for older checkouts.
+            set(_fe_webxr_legacy "${CMAKE_CURRENT_LIST_DIR}/../web/webxr_library.js")
+            if(EXISTS "${_fe_webxr_legacy}")
+                set(FE_WEBXR_JS_LIBRARY "${_fe_webxr_legacy}" CACHE INTERNAL "Path to the WebXR Emscripten JS library" FORCE)
+            else()
+                message(FATAL_ERROR "FE_INCLUDE_WEBXR is ON but WebXR JS library not found: ${FE_WEBXR_JS_LIBRARY}")
+            endif()
         endif()
         target_link_options(${target_name} PRIVATE "--js-library=${FE_WEBXR_JS_LIBRARY}")
     endif()

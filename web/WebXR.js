@@ -43,87 +43,183 @@ function __fenixCacheBust(url, stamp) {
 	return url + (url.indexOf('?') >= 0 ? '&' : '?') + '_fenix_reload=' + stamp;
 }
 
-__fenixHost.reloadGame = function (scriptUrl) {
+function __fenixInferExportName(url) {
+	try {
+		var base = (url || '').split('?')[0].split('#')[0];
+		var slash = base.lastIndexOf('/');
+		base = slash >= 0 ? base.substring(slash + 1) : base;
+		base = base.replace(/\.js$/i, '');
+		if (!base) return null;
+		return 'create' + base.charAt(0).toUpperCase() + base.slice(1) + 'Module';
+	} catch (e) { return null; }
+}
+
+function __fenixResolveFactory(exportName, url) {
+	var g = (typeof window !== 'undefined') ? window : (typeof globalThis !== 'undefined' ? globalThis : this);
+	var inferred = __fenixInferExportName(url);
+	var names = [];
+	function add(n) { if (n && names.indexOf(n) < 0) names.push(n); }
+	add(exportName);
+	add(inferred);
+	add('createFenixModule');
+	add('createSuperShotModule');
+	add('Module');
+	for (var i = 0; i < names.length; ++i) {
+		var n = names[i];
+		if (typeof g[n] === 'function') return { factory: g[n], name: n };
+	}
+	return { factory: null, name: exportName || inferred || 'createFenixModule' };
+}
+
+function __fenixLoadScript(url) {
+	return new Promise(function (resolve, reject) {
+		if (typeof document === 'undefined') { reject(new Error('No document')); return; }
+		var s = document.createElement('script');
+		s.src = url;
+		s.async = true;
+		s.onload = function () { resolve(s); };
+		s.onerror = function () { reject(new Error('Fenix hot reload: failed to load script ' + url)); };
+		(document.head || document.body || document.documentElement).appendChild(s);
+	});
+}
+
+function __fenixRemoveScriptTag(s) {
+	try { if (s && s.parentNode) s.parentNode.removeChild(s); } catch (e) { }
+}
+
+function __fenixIdentity() {
+	var s = __fenixHost.state || {};
+	return {
+		hasSession: !!s.session,
+		sessionVisibility: s.session ? s.session.visibilityState : null,
+		hasLayer: !!s.layer,
+		framebufferWidth: s.layer ? s.layer.framebufferWidth : (s.width || 0),
+		framebufferHeight: s.layer ? s.layer.framebufferHeight : (s.height || 0),
+		gl: (function () { try { var gl = s.gl; return gl ? { ctor: gl.constructor && gl.constructor.name, lost: !!(gl.isContextLost && gl.isContextLost()) } : null; } catch (e) { return null; } })(),
+		activeModule: !!__fenixHost.activeModule,
+		reloading: !!__fenixHost.reloading
+	};
+}
+
+__fenixHost.reloadGame = function (scriptUrlOrConfig) {
 	if (__fenixHost.reloadPromise) return __fenixHost.reloadPromise;
-	var url = scriptUrl || __fenixHost.gameScriptUrl;
+	var config = scriptUrlOrConfig;
+	if (typeof config === 'string') config = { js: config };
+	config = config || {};
+	var url = config.js || config.script || __fenixHost.gameScriptUrl;
+	var exportName = config.exportName || config.factoryName || null;
 	if (url) __fenixHost.gameScriptUrl = url;
 	if (!url) {
 		return Promise.reject(new Error('Fenix hot reload: game script URL is unknown'));
 	}
 	__fenixHost.reloading = true;
 	var ts = Date.now();
+	var oldModule = __fenixHost.activeModule;
+	console.log('[FenixWebXR] reload start', { url: url, exportName: exportName, hadModule: !!oldModule, identity: __fenixIdentity() });
 
-	__fenixHost.reloadPromise = fetch(__fenixCacheBust(url, ts)).then(function (response) {
-		if (!response.ok) throw new Error('Fenix hot reload: HTTP ' + response.status + ' for ' + url);
-		return response.text();
-	}).then(function (code) {
-		var oldModule = __fenixHost.activeModule;
-		if (oldModule) {
-			try { if (typeof oldModule._FE_WebXR_PauseLoop === 'function') oldModule._FE_WebXR_PauseLoop(); } catch (e) { }
-			if (__fenixHost.state.framePtr && typeof oldModule._free === 'function') {
-				try { oldModule._free(__fenixHost.state.framePtr); } catch (e) { }
-			}
-			__fenixHost.state.framePtr = 0;
-			__fenixHost.state.frameCapacity = 0;
-			__fenixHost.state.frameOwner = null;
-		}
-		__fenixHost.activeModule = null;
-
-		var canvas = __fenixHost.canvas || (typeof document !== 'undefined' ? document.getElementById('canvas') : null);
-		var config = {
-			print: function () { if (typeof console !== 'undefined' && console.log) console.log.apply(console, arguments); },
-			printErr: function () { if (typeof console !== 'undefined' && console.error) console.error.apply(console, arguments); },
-			canvas: canvas,
-			webglContextAttributes: { xrCompatible: true },
-			setStatus: function (text) { if (text && typeof console !== 'undefined' && console.log) console.log(text); },
-			monitorRunDependencies: function () { },
-			locateFile: function (path) {
-				var base = url.substring(0, url.lastIndexOf('/') + 1) + path;
-				return base + (base.indexOf('?') >= 0 ? '&' : '?') + '_fenix_reload=' + ts;
-			}
-		};
-		if (typeof window !== 'undefined') window.Module = config;
-
-		return new Promise(function (resolve, reject) {
-			var timeoutId = setTimeout(function () { reject(new Error('Fenix hot reload: runtime initialization timed out')); }, 30000);
-			config.onRuntimeInitialized = function () {
-				clearTimeout(timeoutId);
-				resolve(config);
+	__fenixHost.reloadPromise = new Promise(function (resolve, reject) {
+		// Stage 1: download/load new JS glue without touching the old runtime.
+		console.log('[FenixWebXR] reload stage: download');
+		__fenixLoadScript(__fenixCacheBust(url, ts)).then(function (scriptTag) {
+			var factoryInfo = __fenixResolveFactory(exportName, url);
+			var factory = factoryInfo.factory;
+			console.log('[FenixWebXR] reload stage: factory lookup', { requested: exportName, inferred: __fenixInferExportName(url), resolved: factoryInfo.name, found: !!factory });
+			var canvas = __fenixHost.canvas || (typeof document !== 'undefined' ? document.getElementById('canvas') : null);
+			var moduleConfig = {
+				print: function () { if (typeof console !== 'undefined' && console.log) console.log.apply(console, arguments); },
+				printErr: function () { if (typeof console !== 'undefined' && console.error) console.error.apply(console, arguments); },
+				canvas: canvas,
+				noInitialRun: true,
+				webglContextAttributes: { xrCompatible: true, alpha: true, depth: true, stencil: true, antialias: false, premultipliedAlpha: true, preserveDrawingBuffer: false },
+				setStatus: function (text) { if (text && typeof console !== 'undefined' && console.log) console.log(text); },
+				monitorRunDependencies: function () { },
+				locateFile: function (path) {
+					var base = url.substring(0, url.lastIndexOf('/') + 1) + path;
+					return base + (base.indexOf('?') >= 0 ? '&' : '?') + '_fenix_reload=' + ts;
+				}
 			};
-			try {
-				var runner = new Function('Module', code + '\n//# sourceURL=' + url);
-				runner(config);
-			} catch (error) {
-				clearTimeout(timeoutId);
-				reject(error);
+			if (__fenixHost.state.gl) moduleConfig.preinitializedWebGLContext = __fenixHost.state.gl;
+			if (typeof window !== 'undefined') window.Module = moduleConfig;
+
+			if (typeof factory === 'function') {
+				console.log('[FenixWebXR] reload stage: instantiate modular factory');
+				return Promise.resolve(factory(moduleConfig)).then(function (instance) {
+					return { newModule: instance || moduleConfig, scriptTag: scriptTag, moduleConfig: moduleConfig };
+				});
 			}
+
+			// Legacy/non-modular glue: it executed on script load and wrote global Module.
+			if (typeof window !== 'undefined' && window.Module && typeof window.Module === 'object' && typeof window.Module._FE_WebXR_OnFrame === 'function') {
+				console.warn('[FenixWebXR] reload: no modular factory found; using legacy global Module. Hot reload requires MODULARIZE=1 build.');
+				return { newModule: window.Module, scriptTag: scriptTag, moduleConfig: window.Module, legacy: true };
+			}
+
+			__fenixRemoveScriptTag(scriptTag);
+			throw new Error('Fenix hot reload: no modular factory found and no legacy Module exports. Build with -sMODULARIZE=1 -sEXPORT_NAME=createFenixModule -sINVOKE_RUN=0');
+		}).then(function (staged) {
+			// Stage 2: shut down old runtime only after new runtime is prepared.
+			console.log('[FenixWebXR] reload stage: shutdown old runtime');
+			if (oldModule) {
+				try { if (typeof oldModule._FE_WebXR_ShutdownRuntime === 'function') oldModule._FE_WebXR_ShutdownRuntime(0); } catch (e) { console.warn('[FenixWebXR] old runtime shutdown export failed', e); }
+				try { if (typeof oldModule._FE_WebXR_PauseLoop === 'function') oldModule._FE_WebXR_PauseLoop(); } catch (e2) { }
+				if (__fenixHost.state.framePtr && typeof oldModule._free === 'function') {
+					try { oldModule._free(__fenixHost.state.framePtr); } catch (e3) { }
+				}
+				__fenixHost.state.framePtr = 0;
+				__fenixHost.state.frameCapacity = 0;
+				__fenixHost.state.frameOwner = null;
+			}
+			__fenixHost.activeModule = null;
+			return staged;
+		}).then(function (staged) {
+			// Stage 3: activate new runtime.
+			console.log('[FenixWebXR] reload stage: activate');
+			var newModule = staged.newModule;
+			__fenixHost.activeModule = newModule;
+			newModule.__feWebXR = __fenixHost.state;
+			newModule.__feWebXRShim = __fenixHost.state;
+			if (typeof window !== 'undefined') window.Module = newModule;
+			if (!__fenixHost.state.gl) __fenixHost.state.gl = newModule.ctx || newModule.preinitializedWebGLContext || __fenixHost.state.gl;
+			if (!__fenixHost.canvas) __fenixHost.canvas = newModule.canvas || __fenixHost.canvas;
+
+			// Start the program only after old runtime is gone.
+			if (!staged.legacy) {
+				if (typeof newModule.callMain === 'function') {
+					console.log('[FenixWebXR] reload stage: callMain');
+					newModule.callMain([]);
+				} else if (typeof newModule._main === 'function') {
+					console.log('[FenixWebXR] reload stage: _main');
+					newModule._main();
+				}
+			}
+
+			// Rebind active XR session to the new runtime.
+			if (__fenixHost.state.session) {
+				try { if (typeof newModule._FE_WebXR_OnSupportResult === 'function') newModule._FE_WebXR_OnSupportResult(1); } catch (e0) { }
+				try { if (typeof newModule._FE_WebXR_PauseLoop === 'function') newModule._FE_WebXR_PauseLoop(); } catch (e1) { }
+				var w = __fenixHost.state.layer ? __fenixHost.state.layer.framebufferWidth : (__fenixHost.state.width || 0);
+				var h = __fenixHost.state.layer ? __fenixHost.state.layer.framebufferHeight : (__fenixHost.state.height || 0);
+				try { if (typeof newModule._FE_WebXR_OnSessionStart === 'function') newModule._FE_WebXR_OnSessionStart(w, h); } catch (e2) {
+					console.error('[FenixWebXR] reload session restore failed:', e2);
+				}
+				console.log('[FenixWebXR] reload rebound to active XR session', { width: w, height: h, sameSession: !!__fenixHost.state.session });
+			}
+
+			__fenixHost.reloading = false;
+			__fenixHost.reloadPromise = null;
+			__fenixRemoveScriptTag(staged.scriptTag);
+			console.log('[FenixWebXR] reload complete', __fenixIdentity());
+			resolve(newModule);
+		}).catch(function (error) {
+			__fenixHost.reloading = false;
+			__fenixHost.reloadPromise = null;
+			console.error('[FenixWebXR] reload failed:', error);
+			// Best-effort rollback if old module is still active.
+			if (!__fenixHost.activeModule && oldModule) {
+				console.warn('[FenixWebXR] reload failed before activation; old module reference lost (cannot safely rollback non-modular state).');
+			}
+			reject(error);
 		});
-	}).then(function (newModule) {
-		__fenixHost.activeModule = newModule;
-		newModule.__feWebXR = __fenixHost.state;
-		newModule.__feWebXRShim = __fenixHost.state;
-		if (!__fenixHost.state.gl) __fenixHost.state.gl = newModule.ctx || null;
-		if (!__fenixHost.canvas) __fenixHost.canvas = newModule.canvas || __fenixHost.canvas;
-
-		if (__fenixHost.state.session) {
-			try { if (typeof newModule._FE_WebXR_OnSupportResult === 'function') newModule._FE_WebXR_OnSupportResult(1); } catch (e) { }
-			try { if (typeof newModule._FE_WebXR_PauseLoop === 'function') newModule._FE_WebXR_PauseLoop(); } catch (e) { }
-			var w = __fenixHost.state.layer ? __fenixHost.state.layer.framebufferWidth : (__fenixHost.state.width || 0);
-			var h = __fenixHost.state.layer ? __fenixHost.state.layer.framebufferHeight : (__fenixHost.state.height || 0);
-			try { if (typeof newModule._FE_WebXR_OnSessionStart === 'function') newModule._FE_WebXR_OnSessionStart(w, h); } catch (e) {
-				if (typeof console !== 'undefined' && console.error) console.error('[FenixWebXR] reload session restore failed:', e);
-			}
-		}
-
-		__fenixHost.reloading = false;
-		__fenixHost.reloadPromise = null;
-		if (typeof console !== 'undefined' && console.log) console.log('[FenixWebXR] reload complete');
-		return newModule;
-	}).catch(function (error) {
-		__fenixHost.reloading = false;
-		__fenixHost.reloadPromise = null;
-		if (typeof console !== 'undefined' && console.error) console.error('[FenixWebXR] reload failed:', error);
-		throw error;
 	});
 
 	return __fenixHost.reloadPromise;
@@ -135,11 +231,20 @@ __fenixHost.restartGame = function () {
 
 __fenixHost.stopGame = function () {
 	var m = __fenixHost.activeModule;
-	if (m && typeof m._FE_WebXR_PauseLoop === 'function') {
-		try { m._FE_WebXR_PauseLoop(); } catch (e) { }
+	console.log('[FenixWebXR] stopGame', { hadModule: !!m, hasSession: !!(__fenixHost.state && __fenixHost.state.session) });
+	if (m) {
+		try { if (typeof m._FE_WebXR_ShutdownRuntime === 'function') m._FE_WebXR_ShutdownRuntime(0); } catch (e) { console.warn('[FenixWebXR] stopGame shutdown export failed', e); }
+		try { if (typeof m._FE_WebXR_PauseLoop === 'function') m._FE_WebXR_PauseLoop(); } catch (e2) { }
+		if (__fenixHost.state.framePtr && typeof m._free === 'function') {
+			try { m._free(__fenixHost.state.framePtr); } catch (e3) { }
+		}
 	}
+	__fenixHost.state.framePtr = 0;
+	__fenixHost.state.frameCapacity = 0;
+	__fenixHost.state.frameOwner = null;
 	__fenixHost.activeModule = null;
 	__fenixHost.reloading = false;
+	return Promise.resolve(true);
 };
 
 __fenixHost.getGameRuntime = function () {
@@ -150,18 +255,33 @@ __fenixHost.isGameReloading = function () {
 	return !!__fenixHost.reloading;
 };
 
+__fenixHost.getIdentity = function () {
+	return __fenixIdentity();
+};
+
 if (typeof window !== 'undefined') {
+	window.__fenixWebXRHost = __fenixHost;
+	window.__fenixWebXRState = __fenixHost.state;
 	window.reloadGame = function (scriptUrl) { return __fenixHost.reloadGame(scriptUrl); };
 	window.restartGame = function () { return __fenixHost.restartGame(); };
 	window.stopGame = function () { return __fenixHost.stopGame(); };
 	window.getGameRuntime = function () { return __fenixHost.getGameRuntime(); };
 	window.isGameReloading = function () { return __fenixHost.isGameReloading(); };
+	window.getXRSessionIdentity = function () { return __fenixHost.getIdentity(); };
+	window.FenixHost = window.FenixHost || {};
+	window.FenixHost.reloadGame = window.reloadGame;
+	window.FenixHost.restartGame = window.restartGame;
+	window.FenixHost.stopGame = window.stopGame;
+	window.FenixHost.getGameRuntime = window.getGameRuntime;
+	window.FenixHost.isGameReloading = window.isGameReloading;
+	window.FenixHost.getIdentity = window.getXRSessionIdentity;
 	if (!window.FenixWebXR) window.FenixWebXR = {};
 	window.FenixWebXR.reloadGame = window.reloadGame;
 	window.FenixWebXR.restartGame = window.restartGame;
 	window.FenixWebXR.stopGame = window.stopGame;
 	window.FenixWebXR.getGameRuntime = window.getGameRuntime;
 	window.FenixWebXR.isGameReloading = window.isGameReloading;
+	window.FenixWebXR.getIdentity = window.getXRSessionIdentity;
 }
 
 mergeInto(LibraryManager.library, {

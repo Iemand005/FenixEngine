@@ -88,6 +88,20 @@ extern "C" {
 	EMSCRIPTEN_KEEPALIVE void FE_WebXR_ResumeLoop() {
 		emscripten_resume_main_loop();
 	}
+
+	EMSCRIPTEN_KEEPALIVE void FE_WebXR_ShutdownRuntime(int endSession) {
+		// endSession==0: hot-reload shutdown. Keep the browser XRSession alive;
+		// the host will rebind a newly loaded runtime to it.
+		// endSession!=0: explicit stop; end the XR session.
+		if (g_webXRRGame) {
+			if (endSession) {
+				g_webXRRGame->DestroyXR();
+			} else {
+				g_webXRRGame->ShutdownRuntimeForReload();
+			}
+		}
+		emscripten_pause_main_loop();
+	}
 }
 #endif
 
@@ -251,6 +265,16 @@ void XRGame::HandleWebXRSessionEnded() {
 	impl->drawVR = false;
 	drawWindow = impl->restoreDrawWindow;
 	impl->swapchainInfo = xr::OpenXR::SwapchainInfo{};
+}
+
+void XRGame::ShutdownRuntimeForReload() {
+	// Detach this runtime from the active WebXR session without ending it.
+	// The browser XRSession + XRWebGLLayer + GL context are owned by JS host.
+	impl->input.SetSessionActive(false);
+	impl->drawVR = false;
+	drawWindow = impl->restoreDrawWindow;
+	impl->swapchainInfo = xr::OpenXR::SwapchainInfo{};
+	// Leave WebXR host/session state intact. Do NOT call FE_WebXR_Js_ExitSession().
 }
 #endif
 
