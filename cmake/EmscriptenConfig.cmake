@@ -3,11 +3,7 @@ if(TARGET emscripten_wasm_settings)
     return()
 endif()
 
-set(FE_WEBXR_JS_LIBRARY "${CMAKE_CURRENT_LIST_DIR}/../../FenixWeb/webxr_library.js" CACHE INTERNAL "Path to the WebXR Emscripten JS library")
-# Also allow the legacy location relative to repo root when this file is included from there.
-if(NOT EXISTS "${FE_WEBXR_JS_LIBRARY}")
-    set(FE_WEBXR_JS_LIBRARY "${CMAKE_CURRENT_LIST_DIR}/../FenixWeb/webxr_library.js" CACHE INTERNAL "Path to the WebXR Emscripten JS library" FORCE)
-endif()
+set(FE_WEBXR_JS_LIBRARY "${CMAKE_CURRENT_LIST_DIR}/../web/webxr_library.js" CACHE INTERNAL "Path to the WebXR Emscripten JS library")
 
 function(setup_emscripten_target target_name)
     if(NOT EMSCRIPTEN)
@@ -61,7 +57,10 @@ function(setup_emscripten_target target_name)
         "-sEXPORTED_FUNCTIONS=${_fe_exported_functions}"
     )
 
-    if(FE_INCLUDE_WEBXR AND EXISTS "${FE_WEBXR_JS_LIBRARY}")
+    if(FE_INCLUDE_WEBXR)
+        if(NOT EXISTS "${FE_WEBXR_JS_LIBRARY}")
+            message(FATAL_ERROR "FE_INCLUDE_WEBXR is ON but WebXR JS library not found: ${FE_WEBXR_JS_LIBRARY}")
+        endif()
         target_link_options(${target_name} PRIVATE "--js-library=${FE_WEBXR_JS_LIBRARY}")
     endif()
 

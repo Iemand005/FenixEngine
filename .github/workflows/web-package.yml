@@ -3,7 +3,7 @@ name: Publish web engine package
 on:
   push:
     branches: [master]
-    paths: ['src/**', 'include/**', 'external/**', 'cmake/**', 'CMakeLists.txt', '.gitmodules', '.github/workflows/web-package.yml']
+    paths: ['src/**', 'include/**', 'external/**', 'cmake/**', 'web/**', 'CMakeLists.txt', '.gitmodules', '.github/workflows/web-package.yml']
   workflow_dispatch:
 
 permissions:
@@ -15,7 +15,6 @@ concurrency:
 
 env:
   EMSDK_VERSION: 4.0.9 # must match the games
-  WEB_REF: 4291d2f2e88cc57d63c3590bfa92a9ba04993932
   CCACHE_DIR: ${{ github.workspace }}/.ccache
   CCACHE_MAXSIZE: 500M
   EM_COMPILER_WRAPPER: ccache
@@ -29,12 +28,10 @@ jobs:
         with:
           path: FenixEngine
 
-      - name: Fetch dependencies and the WebXR library
+      - name: Fetch dependencies
         run: |
           git -C FenixEngine submodule update --init --depth 1 --jobs 6 \
             external/SDL external/glm external/imgui external/JoltPhysics external/miniaudio external/cgltf
-          curl -fsSL --create-dirs -o FenixWeb/webxr_library.js \
-            "https://raw.githubusercontent.com/Iemand005/FenixWeb/$WEB_REF/webxr_library.js"
 
       - uses: emscripten-core/setup-emsdk@v16
         with:
