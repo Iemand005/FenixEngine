@@ -234,10 +234,10 @@ struct OpenXR::Impl {
 			hapticInfo.action = hapticActions[i];
 			hapticInfo.subactionPath = XR_NULL_PATH;
 
-			fe::Log("[OpenXR] Haptic apply hand=%s amplitude=%.3f duration_s=%.3f duration_ns=%lld sessionState=%d action=%llu",
+			fe::Log("[OpenXR] Haptic apply hand=%s amplitude=%.3f duration_s=%.3f duration_ns=%lld sessionState=%d action=%p",
 				handNames[i], vibration.amplitude, static_cast<double>(pendingHapticDuration[i]),
 				static_cast<long long>(vibration.duration), static_cast<int>(sessionState),
-				static_cast<unsigned long long>(hapticActions[i]));
+				static_cast<const void*>(hapticActions[i]));
 
 			const XrResult result = xrApplyHapticFeedback(session, &hapticInfo, reinterpret_cast<const XrHapticBaseHeader*>(&vibration));
 			char resultText[XR_MAX_RESULT_STRING_SIZE] = {};
