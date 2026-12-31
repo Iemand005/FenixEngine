@@ -15,7 +15,7 @@ concurrency:
 
 env:
   EMSDK_VERSION: 4.0.9 # must match the games
-  WEB_REF: 852627807ac6a366958a8a280bb76813526bd910
+  WEB_REF: 4291d2f2e88cc57d63c3590bfa92a9ba04993932
   CCACHE_DIR: ${{ github.workspace }}/.ccache
   CCACHE_MAXSIZE: 500M
   EM_COMPILER_WRAPPER: ccache
