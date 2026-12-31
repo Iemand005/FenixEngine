@@ -10,6 +10,7 @@
 #define FE_LOGCAT_AVAILABLE 1
 #else
 #define FE_LOGCAT_AVAILABLE 0
+#define ANDROID_LOG_VERBOSE 2
 #define ANDROID_LOG_INFO 4
 #define ANDROID_LOG_WARN 5
 #define ANDROID_LOG_ERROR 6
@@ -33,13 +34,14 @@ namespace fe {
 #endif
 
 	enum class LogLevel {
+		Verbose,
 		Info,
 		Warning,
 		Error
 	};
 
 	inline void LogV(LogLevel level, const char* fmt, va_list args) {
-		const bool toStdout = level == LogLevel::Info;
+		const bool toStdout = level == LogLevel::Info || level == LogLevel::Verbose;
 		auto stream = toStdout ? stdout : stderr;
 		va_list streamArgs;
 		va_copy(streamArgs, args);
@@ -48,8 +50,9 @@ namespace fe {
 		fprintf(stream, "\n");
 		fflush(stream);
 
-		const int androidLevel = level == LogLevel::Info ? ANDROID_LOG_INFO
-			: level == LogLevel::Warning ? ANDROID_LOG_WARN : ANDROID_LOG_ERROR;
+		const int androidLevel = level == LogLevel::Error ? ANDROID_LOG_ERROR
+			: level == LogLevel::Warning ? ANDROID_LOG_WARN
+			: level == LogLevel::Verbose ? ANDROID_LOG_VERBOSE : ANDROID_LOG_INFO;
 		va_list logcatArgs;
 		va_copy(logcatArgs, args);
 #if FE_LOGCAT_AVAILABLE
@@ -79,11 +82,19 @@ namespace fe {
 		va_end(args);
 	}
 
+	inline void LogVerbose(const char* fmt, ...) {
+		va_list args;
+		va_start(args, fmt);
+		LogV(LogLevel::Verbose, fmt, args);
+		va_end(args);
+	}
+
 	// Convenience overloads so callers can pass std::string directly, like the
 	// old Game::Log(std::string) did.
 	inline void Log(const std::string& message) { Log("%s", message.c_str()); }
 	inline void LogError(const std::string& message) { LogError("%s", message.c_str()); }
 	inline void LogWarning(const std::string& message) { LogWarning("%s", message.c_str()); }
+	inline void LogVerbose(const std::string& message) { LogVerbose("%s", message.c_str()); }
 
 	inline std::string& LogFilePath() {
 		static std::string* path = new std::string(
