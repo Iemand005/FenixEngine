@@ -546,13 +546,24 @@ mergeInto(LibraryManager.library, {
 	FE_WebXR_Js_SetHaptic: function (hand, amplitude, durationMs) {
 		var m = typeof Module !== 'undefined' ? Module : this;
 		var state = m["__feWebXR"] || {};
+		var shimState = m["__feWebXRShim"];
+		var handName = hand === 0 ? 'left' : 'right';
+
+		if (shimState && (shimState.session || shimState.leftSource || shimState.rightSource)) {
+			state = shimState;
+		}
+
 		var source = hand === 0 ? state.leftSource : state.rightSource;
 		var gamepad = source && source['gamepad'];
-		var handName = hand === 0 ? 'left' : 'right';
 		var actuator = gamepad && gamepad['hapticActuators'] && gamepad['hapticActuators'][0];
 
 		if (!actuator || typeof actuator['pulse'] !== 'function') {
-			console.warn('[FenixWebXR] No pulse() actuator', { hand: handName, hasSource: !!source, hasGamepad: !!gamepad });
+			console.warn('[FenixWebXR] No pulse() actuator', {
+				hand: handName,
+				hasSource: !!source,
+				hasGamepad: !!gamepad,
+				state: state === shimState ? '__feWebXRShim' : '__feWebXR'
+			});
 			return;
 		}
 
@@ -560,13 +571,24 @@ mergeInto(LibraryManager.library, {
 		var dur = Math.max(1, durationMs | 0);
 
 		try {
-			actuator['pulse'](amp, dur).then(function (result) {
-				console.log('[FenixWebXR] pulse result', { hand: handName, amplitude: amp, durationMs: dur, result: result });
+			Promise.resolve(actuator['pulse'](amp, dur)).then(function (result) {
+				console.log('[FenixWebXR] pulse result', {
+					hand: handName,
+					amplitude: amp,
+					durationMs: dur,
+					result: result
+				});
 			}).catch(function (e) {
-				console.warn('[FenixWebXR] pulse rejected', { hand: handName, error: String(e) });
+				console.warn('[FenixWebXR] pulse rejected', {
+					hand: handName,
+					error: String(e)
+				});
 			});
 		} catch (e) {
-			console.warn('[FenixWebXR] pulse failed', { hand: handName, error: String(e) });
+			console.warn('[FenixWebXR] pulse failed', {
+				hand: handName,
+				error: String(e)
+			});
 		}
 	}
 });
