@@ -16,3 +16,4 @@ CMakeFiles
 obj
 .kdev4
 *.gone
+node_modules
