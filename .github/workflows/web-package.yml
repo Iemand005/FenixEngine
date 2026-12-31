@@ -3,7 +3,7 @@ name: Publish web engine package
 on:
   push:
     branches: [master]
-    paths: ['src/**', 'include/**', 'external/**', 'cmake/**', 'web/**', 'CMakeLists.txt', '.gitmodules', '.github/workflows/web-package.yml']
+    paths: ['src/**', 'include/**', 'external/**', 'cmake/**', 'CMakeLists.txt', '.gitmodules', '.github/workflows/web-package.yml']
   workflow_dispatch:
 
 permissions:
@@ -15,6 +15,7 @@ concurrency:
 
 env:
   EMSDK_VERSION: 4.0.9 # must match the games
+  WEB_REF: 852627807ac6a366958a8a280bb76813526bd910
   CCACHE_DIR: ${{ github.workspace }}/.ccache
   CCACHE_MAXSIZE: 500M
   EM_COMPILER_WRAPPER: ccache
@@ -28,18 +29,26 @@ jobs:
         with:
           path: FenixEngine
 
-      - name: Fetch dependencies
+      - name: Fetch dependencies and the WebXR library
         run: |
           git -C FenixEngine submodule update --init --depth 1 --jobs 6 \
             external/SDL external/glm external/imgui external/JoltPhysics external/miniaudio external/cgltf
+          curl -fsSL --create-dirs -o FenixWeb/webxr_library.js \
+            "https://raw.githubusercontent.com/Iemand005/FenixWeb/$WEB_REF/webxr_library.js"
 
       - uses: emscripten-core/setup-emsdk@v16
         with:
           version: ${{ env.EMSDK_VERSION }}
           actions-cache-folder: emsdk-cache
 
+      # The prebuilt binary takes about a second; apt-get took 9.
       - name: Install ccache
-        run: command -v ccache || sudo apt-get install -y ccache || (sudo apt-get update && sudo apt-get install -y ccache)
+        run: |
+          curl -fsSL -o ccache.tar.gz https://github.com/ccache/ccache/releases/download/v4.14.4/ccache-4.14.4-linux-x86_64-musl-static.tar.gz
+          echo "0bc8e7d2f7f23a9c31d824955d51e6b61eb4ffbe32ae2615696769d87c3a07a2  ccache.tar.gz" | sha256sum -c
+          mkdir ccache-bin
+          tar -xzf ccache.tar.gz -C ccache-bin --strip-components=1
+          echo "$PWD/ccache-bin" >> "$GITHUB_PATH"
 
       - uses: actions/cache@v6
         with:
