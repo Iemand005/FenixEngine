@@ -33,8 +33,8 @@ jobs:
         run: |
           git -C FenixEngine submodule update --init --depth 1 --jobs 6 \
             external/SDL external/glm external/imgui external/JoltPhysics external/miniaudio external/cgltf
-          curl -fsSL --create-dirs -o FenixWeb/webxr.js \
-            "https://raw.githubusercontent.com/Iemand005/FenixWeb/$WEB_REF/webxr.js"
+          curl -fsSL --create-dirs -o FenixWeb/WebXR.js \
+            "https://raw.githubusercontent.com/Iemand005/FenixWeb/$WEB_REF/WebXR.js"
 
       - uses: emscripten-core/setup-emsdk@v16
         with:

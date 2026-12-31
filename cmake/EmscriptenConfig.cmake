@@ -5,7 +5,7 @@ endif()
 
 # Force the canonical library path: older CMake caches can still point at the
 # FenixWeb copy from before the library moved into FenixEngine/web.
-set(FE_WEBXR_JS_LIBRARY "${CMAKE_CURRENT_LIST_DIR}/../web/webxr.js" CACHE INTERNAL "Path to the WebXR Emscripten JS library" FORCE)
+set(FE_WEBXR_JS_LIBRARY "${CMAKE_CURRENT_LIST_DIR}/../web/WebXR.js" CACHE INTERNAL "Path to the WebXR Emscripten JS library" FORCE)
 
 option(FE_WEBXR_HOT_RELOAD "Build Emscripten targets with modularized, hot-reloadable JS glue" OFF)
 
