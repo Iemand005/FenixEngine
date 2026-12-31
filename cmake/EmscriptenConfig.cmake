@@ -3,14 +3,18 @@ if(TARGET emscripten_wasm_settings)
     return()
 endif()
 
-set(FE_WEBXR_JS_LIBRARY "${CMAKE_CURRENT_LIST_DIR}/../web/webxr_library.js" CACHE INTERNAL "Path to the WebXR Emscripten JS library")
+# Force the canonical library path: older CMake caches can still point at the
+# FenixWeb copy from before the library moved into FenixEngine/web.
+set(FE_WEBXR_JS_LIBRARY "${CMAKE_CURRENT_LIST_DIR}/../web/webxr_library.js" CACHE INTERNAL "Path to the WebXR Emscripten JS library" FORCE)
+
+option(FE_WEBXR_HOT_RELOAD "Build Emscripten targets with modularized, hot-reloadable JS glue" OFF)
 
 function(setup_emscripten_target target_name)
     if(NOT EMSCRIPTEN)
         return()
     endif()
 
-    set(oneValueArgs RESOURCE_DIR)
+    set(oneValueArgs RESOURCE_DIR EXPORT_NAME HOT_RELOAD)
     set(multiValueArgs EXTRA_LINK_OPTIONS)
     cmake_parse_arguments(ARG "" "${oneValueArgs}" "${multiValueArgs}" ${ARGN})
 
