@@ -41,6 +41,7 @@ var FenixWebXR = (function () {
 		host.gameScriptUrl = scriptSrc || globalObject.FENIX_GAME_SCRIPT_URL || null;
 	}
 
+	/**  @param {Module} module */
 	function syncModuleState(module) {
 		if (!module) return;
 		// Keep legacy property names for compatibility with existing runtime glue.
@@ -65,10 +66,15 @@ var FenixWebXR = (function () {
 		if (typeof console !== 'undefined' && console.error) console.error.apply(console, ['[FenixWebXR]'].concat([].slice.call(arguments)));
 	}
 
+	/**
+	 * @param {string} url
+	 * @param {string} stamp
+	 */
 	function cacheBust(url, stamp) {
 		return url + (url.indexOf('?') >= 0 ? '&' : '?') + '_fenix_reload=' + stamp;
 	}
 
+	/** @param {string} url */
 	function inferExportName(url) {
 		try {
 			var base = (url || '').split('?')[0].split('#')[0];

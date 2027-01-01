@@ -1,5 +1,6 @@
 #include "Audio.hpp"
 
+#include "../Log.hpp"
 #include <Android.hpp>
 #include <miniaudio.h>
 
@@ -67,7 +68,10 @@ bool Audio::loadFile(const std::string& name, const std::string& path)
 		MA_SOUND_FLAG_DECODE | MA_SOUND_FLAG_NO_SPATIALIZATION,
 		nullptr, nullptr, sound.get());
 	if (result != MA_SUCCESS)
+	{
+		fe::LogWarning("Failed to load audio file: %s", path.c_str());
 		return false;
+	}
 
 	impl->sounds.emplace(name, std::move(sound));
 	return true;
