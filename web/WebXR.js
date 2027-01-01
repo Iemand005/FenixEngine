@@ -761,7 +761,9 @@ mergeInto(LibraryManager.library, {
 
 					function isPressed(source, index) {
 						var button = source && source.gamepad && source.gamepad.buttons ? source.gamepad.buttons[index] : null;
-						return button ? (button.pressed || button.touched || button.value > 0.15) : false;
+						// Capacitive "touched" only means a finger is resting on the button;
+						// only report a press on an actual physical press (or strong analog press).
+						return button ? (!!button.pressed || (+button.value || 0) > 0.5) : false;
 					}
 					function valueFor(source, index) {
 						var button = source && source.gamepad && source.gamepad.buttons ? source.gamepad.buttons[index] : null;
