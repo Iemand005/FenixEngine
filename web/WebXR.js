@@ -1,12 +1,12 @@
 var FenixWebXR = (function () {
 	'use strict';
 
-	var globalObject = typeof window !== 'undefined' ? window : (typeof globalThis !== 'undefined' ? globalThis : this);
+	var globalObject = /** @type {any} */ (typeof window !== 'undefined' ? window : (typeof globalThis !== 'undefined' ? globalThis : globalThis));
 	var hostKey = '__fenixWebXRHost';
 	var stateKey = '__fenixWebXRState';
 	var scriptSrc = null;
 	try {
-		if (typeof document !== 'undefined' && document.currentScript) scriptSrc = document.currentScript.src;
+		if (typeof document !== 'undefined' && document.currentScript) scriptSrc = /** @type {HTMLScriptElement} */ (document.currentScript).src;
 	} catch (e) { }
 
 	function getHost() {

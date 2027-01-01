@@ -27,6 +27,6 @@
     "esModuleInterop": true,
     "allowSyntheticDefaultImports": true
   },
-  "include": ["*.js"],
+  "include": ["*.js", "*.d.ts"],
   "exclude": ["node_modules"]
 }
