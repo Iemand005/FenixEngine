@@ -112,5 +112,3 @@ while i < n:
 with open(path, 'w', encoding='utf-8') as f:
     f.writelines(out)
 print("done")
-PYEOF
-python3 insert_jsdoc.py
