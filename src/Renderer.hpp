@@ -202,7 +202,9 @@ public:
 
 	virtual void initUI() {}
 	virtual void drawUI() {}
+	virtual void OnBeforeScene() {}  // NEW: called before clear()/RenderScene()
 	virtual void OnDraw() {}
+	virtual void OnAfterScene() {}   // NEW: called after OnDraw(), before drawUI()
 	virtual void OnPreSwap() {}
 
 	void EnableWireframe();

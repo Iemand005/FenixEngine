@@ -533,6 +533,8 @@ void Renderer::redraw() {
 	}
 #endif
 
+	OnBeforeScene();  // NEW: bind an offscreen target before clearing/rendering the scene
+
 	clear();
 
 	if (shader) {
@@ -554,6 +556,8 @@ void Renderer::redraw() {
 	RenderScene();
 
 	OnDraw();
+
+	OnAfterScene();  // NEW: post-process the scene before the UI is drawn
 
 	drawUI();
 
