@@ -363,6 +363,12 @@ var FenixWebXR = (function () {
 		window.FenixHost.getIdentity = window.getXRSessionIdentity;
 
 		window.FenixWebXR = window.FenixWebXR || {};
+		window.FenixWebXR.host = host;
+		window.FenixWebXR.activeModule = activeModule;
+		window.FenixWebXR.syncModuleState = syncModuleState;
+		window.FenixWebXR.log = log;
+		window.FenixWebXR.warn = warn;
+		window.FenixWebXR.error = error;
 		window.FenixWebXR.reloadGame = window.reloadGame;
 		window.FenixWebXR.restartGame = window.restartGame;
 		window.FenixWebXR.stopGame = window.stopGame;
@@ -952,10 +958,11 @@ mergeInto(LibraryManager.library, {
 	 * @param {number} durationMs
 	 */
 	FE_WebXR_Js_SetHaptic: function (hand, amplitude, durationMs) {
-		var state = FenixWebXR.host.state;
-		var module = FenixWebXR.activeModule();
-		// Back-compat: some builds exposed state as __feWebXRShim on the module.
-		var shimState = module && (module.__feWebXRShim || module.fenixWebXRShim);
+		// Self-contained: Emscripten extracts this function body, so it must not
+		// reference the IIFE-scoped FenixWebXR variable (which is undefined there).
+		var m = (typeof Module !== 'undefined') ? Module : this;
+		var state = (m && (m.__feWebXR || m.fenixWebXR)) || {};
+		var shimState = m && (m.__feWebXRShim || m.fenixWebXRShim);
 		if (shimState && (shimState.session || shimState.leftSource || shimState.rightSource)) {
 			state = shimState;
 		}
@@ -966,7 +973,7 @@ mergeInto(LibraryManager.library, {
 		var actuator = gamepad && gamepad.hapticActuators && gamepad.hapticActuators[0];
 
 		if (!actuator || typeof actuator.pulse !== 'function') {
-			FenixWebXR.warn('No pulse() actuator', {
+			if (typeof console !== 'undefined' && console.warn) console.warn('[FenixWebXR] No pulse() actuator', {
 				hand: handName,
 				hasSource: !!source,
 				hasGamepad: !!gamepad
@@ -978,12 +985,12 @@ mergeInto(LibraryManager.library, {
 		var pulseDurationMs = Math.max(1, durationMs | 0);
 		try {
 			Promise.resolve(actuator.pulse(pulseAmplitude, pulseDurationMs)).then(function (result) {
-				FenixWebXR.log('pulse result', { hand: handName, amplitude: pulseAmplitude, durationMs: pulseDurationMs, result: result });
+				if (typeof console !== 'undefined' && console.log) console.log('[FenixWebXR] pulse result', { hand: handName, amplitude: pulseAmplitude, durationMs: pulseDurationMs, result: result });
 			}).catch(function (err) {
-				FenixWebXR.warn('pulse rejected', { hand: handName, error: String(err) });
+				if (typeof console !== 'undefined' && console.warn) console.warn('[FenixWebXR] pulse rejected', { hand: handName, error: String(err) });
 			});
 		} catch (err) {
-			FenixWebXR.warn('pulse failed', { hand: handName, error: String(err) });
+			if (typeof console !== 'undefined' && console.warn) console.warn('[FenixWebXR] pulse failed', { hand: handName, error: String(err) });
 		}
 	}
 });
