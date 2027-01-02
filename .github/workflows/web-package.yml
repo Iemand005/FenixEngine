@@ -3,7 +3,7 @@ name: Publish web engine package
 on:
   push:
     branches: [master]
-    paths: ['src/**', 'include/**', 'external/**', 'cmake/**', 'CMakeLists.txt', '.gitmodules', '.github/workflows/web-package.yml']
+    paths: ['src/**', 'include/**', 'external/**', 'cmake/**', 'web/**', 'CMakeLists.txt', '.gitmodules', '.github/workflows/web-package.yml']
   workflow_dispatch:
 
 permissions:
@@ -15,7 +15,6 @@ concurrency:
 
 env:
   EMSDK_VERSION: 4.0.9 # must match the games
-  WEB_REF: 852627807ac6a366958a8a280bb76813526bd910
   CCACHE_DIR: ${{ github.workspace }}/.ccache
   CCACHE_MAXSIZE: 500M
   EM_COMPILER_WRAPPER: ccache
@@ -29,12 +28,10 @@ jobs:
         with:
           path: FenixEngine
 
-      - name: Fetch dependencies and the WebXR library
+      - name: Fetch dependencies
         run: |
           git -C FenixEngine submodule update --init --depth 1 --jobs 6 \
             external/SDL external/glm external/imgui external/JoltPhysics external/miniaudio external/cgltf
-          curl -fsSL --create-dirs -o FenixWeb/WebXR.js \
-            "https://raw.githubusercontent.com/Iemand005/FenixWeb/$WEB_REF/WebXR.js"
 
       - uses: emscripten-core/setup-emsdk@v16
         with:
@@ -58,7 +55,7 @@ jobs:
 
       # No link-time optimisation: it would make every game redo codegen when linking.
       # EMCC_CFLAGS is appended last, so it overrides the -flto in CMakeLists.txt.
-      - name: Build
+      - name: Configure
         env:
           EMCC_CFLAGS: -fno-lto
         run: |
@@ -66,7 +63,13 @@ jobs:
             -DCMAKE_BUILD_TYPE=Release \
             -DCMAKE_DISABLE_PRECOMPILE_HEADERS=ON \
             -DINTERPROCEDURAL_OPTIMIZATION=OFF
+
+      - name: Build
+        env:
+          EMCC_CFLAGS: -fno-lto
+        run: |
           cmake --build build --target probe
+          ccache -s
 
       - name: Package
         run: |
